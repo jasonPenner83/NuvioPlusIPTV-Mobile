@@ -1,0 +1,112 @@
+# Nuvio Auto: Android Auto for Nuvio + IPTV Mobile (sideload only)
+
+The `full` Android build includes an Android Auto car app. It lets you browse your addon
+catalogs, search, pick an episode and a stream, and play it on the car screen.
+
+**This build is sideload-only.** Google Play doesn't allow video in Android Auto. Video only shows
+while the car is stopped (see "Video while driving").
+
+## How it works
+
+- `NuvioCarAppService` declares the **navigation** category. Android Auto gives navigation apps
+  a full-screen drawing surface (meant for maps). `CarVideoSurface` hands that surface to
+  ExoPlayer (`CarPlayer`).
+- Browse and search use car list and search templates built on the app's own addon code
+  (`fetchCatalogPage`, `MetaDetailsRepository`, `StreamsRepository`,
+  `DirectDebridPlaybackResolver`). The car shows the same addons as your active profile on the
+  phone.
+- Controls: play/pause, back 15 s and forward 30 s are in the map action strip (right side).
+  Stop is in the top action strip. Tapping the video also toggles play/pause on screens that
+  report taps.
+- Video is letterboxed to the car screen with a Media3 `Presentation` effect. If the phone can't
+  run the effect, the player retries without it and the video is stretched.
+
+## Car screens
+
+Home (video) → Browse → catalog → episodes (series only) → streams. Search replaces the Browse
+and catalog steps. That's at most five screens, which is the host's limit.
+
+## Install
+
+1. Download `Nuvio-Auto.apk` from this fork's **nuvio-auto-latest** release (built by the
+   "Nuvio Auto Build" workflow), or build `:androidApp:assembleFullDebug`. It installs as
+   *Nuvio Debug* (`com.nuvio.livetv.mobile.debug`), next to the regular app.
+2. Install it with **KingInstaller + Shizuku**. Since Android Auto 17.7, Car App Library apps are
+   only listed when the installer is the Play Store, so "Unknown sources" alone isn't enough.
+   Install every update the same way.
+3. On the phone, open Android Auto settings. Tap the version number 10 times to unlock developer
+   settings, then turn on **Unknown sources** in Developer settings.
+4. Open the app once so your addons, profile and Live TV playlists are loaded.
+5. Connect to the car. **Nuvio Auto** appears in the Android Auto launcher.
+
+Account login needs the developer's backend keys, which fork builds don't have: use "Continue
+without account" and add addons and playlists by hand.
+
+On a head unit that blocks video while driving or blocks taps, use a proxy such as aa-proxy-rs
+with its MITM options (for example `video_in_motion` and `remove_tap_restriction`). Ford Sync 3
+also needs `legacy = true`.
+
+## Sending videos from a phone
+
+A real Google Cast target isn't possible: only Google-certified Chromecast and Android TV
+devices can receive Cast. These two options cover the same idea:
+
+- **Share sheet ("Play on car")**, on the phone running Android Auto. In YouTube, a browser, or
+  any app that shares a link, tap Share → *Play on car*. YouTube links are resolved on the phone
+  (separate video and audio tracks merged). Direct video links (mp4, m3u8, mkv, webm…) play
+  as they are. If Nuvio isn't open on the car yet, the video plays when it opens.
+- **Passenger page**, for any phone on the same Wi-Fi as the Android Auto phone (for example the
+  aa-proxy-rs Pi's network or the phone's hotspot). While Nuvio is open on the car, the idle
+  screen shows an address like `http://192.168.4.23:8765`. Open it in any browser, paste a
+  link, and tap *Play on car*. The page also has play/pause, seek and stop buttons. There's no
+  login: anyone on that Wi-Fi can use it.
+- **DLNA receiver ("Nuvio Auto")**, for passenger phones on the same Wi-Fi. While Nuvio is open
+  on the car, it shows up as a cast target called *Nuvio Auto* in DLNA apps such as Web Video
+  Caster, BubbleUPnP or LocalCast. Those apps find videos on most websites and send the direct
+  stream, and their play, pause, seek and stop buttons work. Volume is the truck's own. Some
+  networks (or a VPN on the passenger's phone) block discovery; if *Nuvio Auto* doesn't appear,
+  use the passenger page instead.
+
+Letterboxing: videos keep their shape on the car screen, with black bars as needed. If a phone's
+decoder can't apply that effect, the app falls back to plain stretched playback automatically.
+
+Web pages that aren't YouTube or a direct video file (Netflix, Twitch pages…) are rejected.
+
+## Picture size and sound sync
+
+While a video plays, the sliders button (bottom right, next to forward) opens *Picture and
+sound*:
+
+- **Picture size** switches between *Fit* (whole picture, black bars), *Fill* (fills the screen,
+  trims the edges) and *Stretch* (fills the screen, slightly stretched). The video reopens at the
+  same spot when it changes.
+- **Highest stream quality** (720p, 1080p or Any; 1080p by default) hides streams sharper than
+  that in the car stream list, judged from the stream's name. Streams with no resolution in the
+  name stay. If every stream would be hidden, all of them are shown. Adaptive streams (HLS, DASH,
+  YouTube) also stop fetching renditions sharper than the car screen.
+- **Sound sync**: wireless Android Auto delays the sound a little. If lips move before you hear
+  the words, tap *Sound is late* until they match (50 ms per tap); *Sound is early* goes the other
+  way. It applies straight away and is remembered.
+
+## Live TV
+
+The car's TV button opens the same Live TV as the phone app: your playlists (M3U, Xtream,
+Stalker portals), groups, favorites, recently watched and the guide's "on now". There is nothing
+separate to set up for the car. Hidden channels, groups and playlists stay hidden. Long lists
+page with Previous/Next rows. While a channel plays, the left and right buttons change channel.
+DRM-protected channels don't play on the car yet.
+
+## Video while driving
+
+Video is for when the car is stopped. Nuvio Auto reads the car's speed: above about 5 km/h (or if
+the car won't report its speed), a full-screen "Video pauses while driving" screen covers the
+video. The sound keeps playing, with Pause/Play and Stop buttons, and the picture comes back when
+the car stops.
+
+## Not in this milestone
+
+- Live TV's On Demand (provider movies/series), catch-up and a full guide grid on the car.
+
+- Torrent/P2P, YouTube and external-only streams. They're hidden in the car stream list.
+- Resume points and watch progress sync. Subtitles and audio track picking.
+- Continue Watching and Library rows on the car home screen.

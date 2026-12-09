@@ -621,6 +621,9 @@ kotlin {
                 if (androidDistribution == "full") {
                     implementation(files("libs/quickjs-kt-android-1.0.5-nuvio.aar"))
                     implementation(libs.ksoup)
+                    // Nuvio Auto (Android Auto): Car App Library, full/sideload builds only.
+                    implementation(libs.androidx.car.app)
+                    implementation(libs.androidx.car.app.projected)
                 }
             }
         }
