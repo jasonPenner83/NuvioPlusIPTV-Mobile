@@ -39,6 +39,14 @@ object CarVideoSettings {
     @Volatile var maxQuality: MaxQuality = MaxQuality.P1080
         private set
 
+    /** Passenger web page (send links from any phone on the same Wi-Fi). */
+    @Volatile var passengerPageEnabled: Boolean = true
+        private set
+
+    /** DLNA receiver, so passenger apps like Web Video Caster can cast to the car. */
+    @Volatile var dlnaEnabled: Boolean = true
+        private set
+
     private var loaded = false
 
     fun load(context: Context) {
@@ -46,6 +54,8 @@ object CarVideoSettings {
         val p = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         sizeMode = runCatching { SizeMode.valueOf(p.getString("size", null) ?: "FIT") }.getOrDefault(SizeMode.FIT)
         audioDelayMs = p.getInt("delay", 0).coerceIn(-SYNC_LIMIT_MS, SYNC_LIMIT_MS)
+        passengerPageEnabled = p.getBoolean("passenger_page", true)
+        dlnaEnabled = p.getBoolean("dlna", true)
         maxQuality = runCatching { MaxQuality.valueOf(p.getString("maxq", null) ?: "P1080") }.getOrDefault(MaxQuality.P1080)
         loaded = true
     }
@@ -60,6 +70,16 @@ object CarVideoSettings {
         save(context)
     }
 
+    fun setPassengerPageEnabled(context: Context, enabled: Boolean) {
+        passengerPageEnabled = enabled
+        save(context)
+    }
+
+    fun setDlnaEnabled(context: Context, enabled: Boolean) {
+        dlnaEnabled = enabled
+        save(context)
+    }
+
     fun setMaxQuality(context: Context, quality: MaxQuality) {
         maxQuality = quality
         save(context)
@@ -70,6 +90,8 @@ object CarVideoSettings {
             .putString("size", sizeMode.name)
             .putInt("delay", audioDelayMs)
             .putString("maxq", maxQuality.name)
+            .putBoolean("passenger_page", passengerPageEnabled)
+            .putBoolean("dlna", dlnaEnabled)
             .apply()
     }
 }

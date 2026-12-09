@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.VideoSettings
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -159,6 +160,11 @@ internal enum class SettingsPage(
         category = SettingsCategory.System,
         parentPage = Root,
     ),
+    AndroidAuto(
+        titleRes = Res.string.settings_android_auto_title,
+        category = SettingsCategory.System,
+        parentPage = Root,
+    ),
     ContinueWatching(
         titleRes = Res.string.compose_settings_page_continue_watching,
         category = SettingsCategory.Look,
@@ -282,6 +288,7 @@ internal val SettingsPage.icon: ImageVector
         SettingsPage.Streams -> Icons.AutoMirrored.Filled.ViewList
         SettingsPage.Advanced -> Icons.Default.Build
         SettingsPage.Notifications -> Icons.Rounded.Notifications
+        SettingsPage.AndroidAuto -> Icons.Default.DirectionsCar
         SettingsPage.ContinueWatching -> Icons.Default.History
         SettingsPage.PosterCustomization -> Icons.Default.RoundedCorner
         SettingsPage.ContentDiscovery -> Icons.Default.Explore

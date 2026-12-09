@@ -6,7 +6,7 @@ name: Nuvio Auto Build
 
 on:
   push:
-    branches: ["feature/nuvio-auto", "nuvio-auto/**"]
+    branches: ["main", "feature/nuvio-auto", "nuvio-auto/**"]
   pull_request:
   workflow_dispatch:
 
