@@ -1,0 +1,83 @@
+# Nuvio Auto (Android Auto) build for this fork. Builds the full debug APK on every push to a
+# nuvio-auto branch and on pull requests, uploads it, and publishes it to the
+# "nuvio-auto-latest" pre-release so it can be downloaded straight from a phone.
+# No secrets needed: account sync stays off in these builds.
+name: Nuvio Auto Build
+
+on:
+  push:
+    branches: ["feature/nuvio-auto", "nuvio-auto/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nuvio-auto-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.3"
+          cache-dependency-path: vpn-android/native/go.sum
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Make sure CMake 3.22.1 is installed
+        run: |
+          if [ ! -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "cmake;3.22.1" || test "${PIPESTATUS[1]}" = 0
+          fi
+
+      - name: Write app keys (none)
+        uses: ./.github/actions/app-keys
+
+      - name: Fixed debug signing key, so each build installs over the last
+        run: |
+          mkdir -p ~/.android
+          cp ci/nuvio-auto/debug.keystore ~/.android/debug.keystore
+
+      - name: Build APK
+        run: |
+          chmod +x gradlew
+          sed -i -E 's/^org\.gradle\.jvmargs=.*/org.gradle.jvmargs=-Xmx6144M -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=1024m/; s/^kotlin\.daemon\.jvmargs=.*/kotlin.daemon.jvmargs=-Xmx5120M/' gradle.properties
+          echo 'org.gradle.workers.max=3' >> gradle.properties
+          ./gradlew :androidApp:assembleFullDebug --stacktrace
+
+      - name: Collect APK
+        id: apk
+        run: |
+          dir=androidApp/build/outputs/apk/full/debug
+          ls -la "$dir"
+          apk=$(ls "$dir"/*.apk | head -n 1)
+          mkdir -p out && cp "$apk" out/Nuvio-Auto.apk
+          echo "sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nuvio-Auto-${{ steps.apk.outputs.sha }}
+          path: out/Nuvio-Auto.apk
+
+      - name: Publish to the nuvio-auto-latest pre-release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.apk.outputs.sha }}
+          REF: ${{ github.ref_name }}
+        run: |
+          gh release view nuvio-auto-latest >/dev/null 2>&1 || \
+            gh release create nuvio-auto-latest --prerelease --title "Nuvio Auto (latest build)" --notes "Latest Nuvio Auto build." --target "$GITHUB_SHA"
+          gh release upload nuvio-auto-latest out/Nuvio-Auto.apk --clobber
+          gh release edit nuvio-auto-latest --notes "Latest Nuvio Auto build: $REF @ $SHA. Install with KingInstaller + Shizuku so Android Auto lists it."
