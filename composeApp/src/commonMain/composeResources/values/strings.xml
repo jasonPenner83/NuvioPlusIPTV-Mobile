@@ -546,6 +546,8 @@
     <string name="compose_settings_root_downloads_title">Downloads</string>
     <string name="compose_settings_root_general_section">GENERAL</string>
     <string name="compose_settings_root_integrations_description">Manage available integrations</string>
+    <string name="settings_android_auto_title">Android Auto</string>
+    <string name="settings_android_auto_root_description">Set up Nuvio Auto for your car screen.</string>
     <string name="compose_settings_root_notifications_description">Manage episode release alerts and send a test notification.</string>
     <string name="compose_settings_root_privacy_policy_description">Learn how Nuvio handles your data</string>
     <string name="compose_settings_root_streams_description">Stream result display and badge URL rules.</string>

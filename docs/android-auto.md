@@ -72,6 +72,13 @@ decoder can't apply that effect, the app falls back to plain stretched playback 
 
 Web pages that aren't YouTube or a direct video file (Netflix, Twitch pages…) are rejected.
 
+## Settings on the phone
+
+**Settings > Android Auto** (under System) sets Nuvio Auto up from the phone: picture size,
+highest stream quality, sound sync, the passenger web page and cast receiver switches, and a
+setup check that says whether the app was installed in a way Android Auto will list (installer
+record = Play Store, via KingInstaller), with a shortcut to Android Auto's app settings.
+
 ## Picture size and sound sync
 
 While a video plays, the sliders button (bottom right, next to forward) opens *Picture and

@@ -90,12 +90,15 @@ internal class CarCastBridge(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val web = CarCastWebServer()
     private val dlna = DlnaRenderer(context.applicationContext, player)
+    private val appContext = context.applicationContext
 
     fun start() {
         CarCastHub.carConnected = true
-        web.start()
-        runCatching { dlna.start() }
-        val addresses = web.addresses()
+        CarVideoSettings.load(appContext)
+        // Passenger features can be switched off in the phone's Settings > Android Auto.
+        if (CarVideoSettings.passengerPageEnabled) web.start()
+        if (CarVideoSettings.dlnaEnabled) runCatching { dlna.start() }
+        val addresses = if (CarVideoSettings.passengerPageEnabled) web.addresses() else emptyList()
         if (addresses.isNotEmpty()) {
             surface.castHint = "Send videos from a phone: ${addresses.first()}"
         }
