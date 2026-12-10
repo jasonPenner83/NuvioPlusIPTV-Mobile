@@ -126,6 +126,15 @@ a button for it too. The driving screen says why it's showing (the speed, a miss
 or no speed from the car). For setups that hide the speed from apps, that page also has "Show
 video when the car doesn't report its speed" (off by default).
 
+## What's playing (Android Auto taskbar)
+
+Nuvio Auto also registers as a media app, so Android Auto knows what's playing: the taskbar's
+now-playing card (when another app, like maps, is open) shows the show or channel with its
+artwork, and play/pause and next/previous work (next/previous change channel on Live TV and skip
+on videos), including steering-wheel buttons. It also adds a "Nuvio Auto Audio" entry to Android
+Auto's media apps listing favorite and recent Live TV channels for audio-only listening. Hide it
+in Android Auto's Customize launcher if you don't want it.
+
 ## Updating
 
 Settings > Android Auto > Updates > *Check for update* compares the nuvio-auto-latest build with

@@ -114,6 +114,7 @@ class CarStreamsScreen(
                     subtitle = subtitle,
                     startPositionMs = resumePositionMs(),
                     progress = progressSession(playable),
+                    artworkUrl = poster,
                 )
                 screenManager.popToRoot()
             } catch (cancel: CancellationException) {

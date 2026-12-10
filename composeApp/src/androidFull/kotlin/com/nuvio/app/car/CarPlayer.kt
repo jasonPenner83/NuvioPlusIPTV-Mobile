@@ -15,6 +15,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MergingMediaSource
 import co.touchlab.kermit.Logger
+import com.nuvio.app.car.media.CarMediaHub
 import com.nuvio.app.features.player.PlayerPlaybackNetworking
 import com.nuvio.app.features.player.PlayerPlaybackSnapshot
 import com.nuvio.app.features.watchprogress.WatchProgressPlaybackSession
@@ -102,6 +103,7 @@ class CarPlayer(private val context: Context) {
     private var currentHeaders: Map<String, String> = emptyMap()
     // What the app's Continue watching should remember for this video (null for live TV).
     private var progressSession: WatchProgressPlaybackSession? = null
+    private var currentArtwork: String? = null
 
     fun play(
         url: String,
@@ -111,9 +113,11 @@ class CarPlayer(private val context: Context) {
         startPositionMs: Long = 0L,
         audioUrl: String? = null,
         progress: WatchProgressPlaybackSession? = null,
+        artworkUrl: String? = null,
     ) {
         releasePlayer()
         progressSession = progress
+        currentArtwork = artworkUrl
         currentUrl = url
         currentAudioUrl = audioUrl
         currentHeaders = headers
@@ -150,12 +154,12 @@ class CarPlayer(private val context: Context) {
         applyLetterbox(exo)
         surface?.let(exo::setVideoSurface)
         if (audioUrl.isNullOrBlank()) {
-            exo.setMediaItem(MediaItem.fromUri(url), startPositionMs)
+            exo.setMediaItem(CarMediaHub.mediaItem(url, title, subtitle, artworkUrl), startPositionMs)
         } else {
             // Separate video and audio tracks (e.g. YouTube adaptive formats).
             exo.setMediaSource(
                 MergingMediaSource(
-                    mediaSourceFactory.createMediaSource(MediaItem.fromUri(url)),
+                    mediaSourceFactory.createMediaSource(CarMediaHub.mediaItem(url, title, subtitle, artworkUrl)),
                     mediaSourceFactory.createMediaSource(MediaItem.fromUri(audioUrl)),
                 ),
                 startPositionMs,
@@ -164,6 +168,8 @@ class CarPlayer(private val context: Context) {
         exo.playWhenReady = true
         exo.prepare()
         player = exo
+        // Let Android Auto know what's playing (taskbar card, steering-wheel buttons).
+        CarMediaHub.attach(context, exo)
         firstFrameRendered = false
         startFrameWatchdog()
         startTicker()
@@ -293,7 +299,7 @@ class CarPlayer(private val context: Context) {
         val url = currentUrl ?: return
         val snapshot = _state.value
         val position = player?.currentPosition ?: 0L
-        play(url, currentHeaders, snapshot.title.orEmpty(), snapshot.subtitle, position, currentAudioUrl, progressSession)
+        play(url, currentHeaders, snapshot.title.orEmpty(), snapshot.subtitle, position, currentAudioUrl, progressSession, currentArtwork)
     }
 
     private fun releasePlayer() {
@@ -302,6 +308,7 @@ class CarPlayer(private val context: Context) {
         ticker?.cancel()
         ticker = null
         player?.let { exo ->
+            CarMediaHub.detach(exo)
             exo.removeListener(listener)
             exo.clearVideoSurface()
             exo.release()

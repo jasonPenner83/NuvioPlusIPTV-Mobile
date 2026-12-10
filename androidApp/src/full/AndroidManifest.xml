@@ -29,6 +29,19 @@
             </intent-filter>
         </service>
 
+        <!-- Nuvio Auto as a media app: Android Auto shows what's playing in its taskbar, and
+             lists favorite/recent Live TV channels for audio-only listening. -->
+        <service
+            android:name="com.nuvio.app.car.media.NuvioCarMediaService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback"
+            android:label="Nuvio Auto Audio">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaLibraryService" />
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+
         <!-- "Play on car": share a YouTube or video link from any app to the car screen. -->
         <activity
             android:name="com.nuvio.app.car.cast.SendToCarActivity"

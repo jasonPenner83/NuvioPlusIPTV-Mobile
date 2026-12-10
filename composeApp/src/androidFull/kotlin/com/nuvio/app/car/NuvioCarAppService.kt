@@ -11,6 +11,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import com.nuvio.app.NuvioAppBootstrap
 import com.nuvio.app.car.cast.CarCastCommand
+import com.nuvio.app.car.media.CarMediaHub
 import com.nuvio.app.car.cast.CarCastHub
 import com.nuvio.app.car.cast.CarCastWebServer
 import com.nuvio.app.car.cast.DlnaRenderer
@@ -53,6 +54,7 @@ class NuvioCarSession : Session() {
         val cast = CarCastBridge(carContext, player, surface)
         cast.start()
         val driving = CarDrivingGuard(carContext, player)
+        CarMediaHub.register(carContext, player)
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onCreate(owner: LifecycleOwner) {
                 driving.start()
@@ -60,6 +62,7 @@ class NuvioCarSession : Session() {
 
             override fun onDestroy(owner: LifecycleOwner) {
                 driving.stop()
+                CarMediaHub.unregister(player)
                 cast.stop()
                 surface.unregister()
                 player.release()

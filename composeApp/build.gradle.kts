@@ -627,6 +627,8 @@ kotlin {
                     // Nuvio Auto updater: installs updates through Shizuku with a Play Store installer record.
                     implementation(libs.shizuku.api)
                     implementation(libs.shizuku.provider)
+                    // Nuvio Auto: tells Android Auto what is playing (taskbar card, media entry).
+                    implementation(libs.androidx.media3.session)
                 }
             }
         }

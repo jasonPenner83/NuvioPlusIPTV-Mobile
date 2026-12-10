@@ -111,6 +111,7 @@ internal object CarTvPlayback {
                     headers = headers,
                     title = channel.name,
                     subtitle = "Live TV  •  ${channel.group}",
+                    artworkUrl = channel.logo,
                 )
                 LiveTvPreferences.recordWatched(channel.key)
             } catch (e: CancellationException) {
