@@ -1,0 +1,4 @@
+hook/target/
+app/build/
+app/.gradle/
+app/local.properties

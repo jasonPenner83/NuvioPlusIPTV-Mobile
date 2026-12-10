@@ -7,7 +7,9 @@ name: Nuvio Auto Build
 on:
   push:
     branches: ["main", "feature/nuvio-auto", "nuvio-auto/**"]
+    paths-ignore: ["truck-data/**", ".github/workflows/truck-data.yml"]
   pull_request:
+    paths-ignore: ["truck-data/**", ".github/workflows/truck-data.yml"]
   workflow_dispatch:
 
 permissions:
