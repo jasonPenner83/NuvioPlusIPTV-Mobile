@@ -1,0 +1,73 @@
+# Truck Data: the aa-proxy-rs vehicle-data hook (Rust -> WASM) and the small Android Auto app
+# that shows it. Publishes both to the "truck-data-latest" pre-release so they can be grabbed
+# from a phone or the Pi. No secrets needed.
+name: Truck Data Build
+
+on:
+  push:
+    branches: ["main", "claude/**", "truck-data/**"]
+    paths: ["truck-data/**", ".github/workflows/truck-data.yml"]
+  pull_request:
+    paths: ["truck-data/**", ".github/workflows/truck-data.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: truck-data-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build vehicle-data.wasm (aa-proxy-rs hook)
+        working-directory: truck-data/hook
+        run: |
+          rustup target add wasm32-wasip2
+          cargo build --release --target wasm32-wasip2
+          mkdir -p ../../out
+          cp target/wasm32-wasip2/release/vehicle_data.wasm ../../out/vehicle-data.wasm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Build Truck Data APK
+        working-directory: truck-data/app
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+          cp build/outputs/apk/debug/*.apk ../../out/TruckData.apk
+
+      - name: Check signing key (must stay the same so updates install over the top)
+        run: |
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          "$apksigner" verify --print-certs out/TruckData.apk | tee certs.txt
+          grep -qi "3db57d61f4ea5ce0b0b2935539103dc6faed32d44ca84c5c98ed78193ec2dc18" certs.txt
+
+      - id: meta
+        run: echo "sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TruckData-${{ steps.meta.outputs.sha }}
+          path: out/
+
+      - name: Publish to the truck-data-latest pre-release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.meta.outputs.sha }}
+          REF: ${{ github.ref_name }}
+        run: |
+          gh release view truck-data-latest >/dev/null 2>&1 || \
+            gh release create truck-data-latest --prerelease --title "Truck Data (latest build)" --notes "Latest Truck Data build." --target "$GITHUB_SHA"
+          gh release upload truck-data-latest out/TruckData.apk out/vehicle-data.wasm --clobber
+          gh release edit truck-data-latest --notes "Latest Truck Data build: $REF @ $SHA. TruckData.apk: install with KingInstaller + Shizuku so Android Auto lists it. vehicle-data.wasm: copy to /data/wasm-hooks/ on the Pi (see truck-data/README.md)."
