@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Root screen. It is a navigation template, so the video surface shows behind it. The action
- * strip opens browse and search; the map action strip carries the playback controls.
+ * strip opens the landing page, search and Live TV; the map action strip carries the playback controls.
  */
 class CarHomeScreen(
     carContext: CarContext,
@@ -72,9 +72,9 @@ class CarHomeScreen(
         val actionStrip = ActionStrip.Builder()
             .addAction(
                 Action.Builder()
-                    .setTitle("Browse")
-                    .setIcon(icon(R.drawable.car_ic_browse))
-                    .setOnClickListener { screenManager.push(CarCatalogsScreen(carContext, player)) }
+                    .setTitle("Home")
+                    .setIcon(icon(R.drawable.car_ic_home))
+                    .setOnClickListener { screenManager.push(CarStartScreen(carContext, player)) }
                     .build(),
             )
             .addAction(

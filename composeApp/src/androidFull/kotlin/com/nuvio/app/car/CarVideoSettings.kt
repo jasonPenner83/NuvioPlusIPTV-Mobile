@@ -26,6 +26,19 @@ object CarVideoSettings {
     const val SYNC_STEP_MS = 50
     const val SYNC_LIMIT_MS = 1_000
 
+    /** Ready-made offsets for sound that arrives after the picture (picture held back). */
+    val SOUND_LATE_PRESETS = listOf(100, 200, 300, 400, 600, 800)
+
+    /** Ready-made offsets for sound that arrives before the picture (picture moved earlier). */
+    val SOUND_EARLY_PRESETS = listOf(50, 100, 150, 200, 300, 500)
+
+    /** Plain words for an offset, as shown on the car and the phone. */
+    fun describeSync(delayMs: Int): String = when {
+        delayMs == 0 -> "In sync (no adjustment)"
+        delayMs > 0 -> "Sound after picture: picture held back $delayMs ms"
+        else -> "Sound before picture: picture moved ${-delayMs} ms earlier"
+    }
+
     @Volatile var sizeMode: SizeMode = SizeMode.FIT
         private set
 

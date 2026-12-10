@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.car.app.CarAppService
 import androidx.car.app.Screen
+import androidx.car.app.ScreenManager
 import androidx.car.app.Session
 import androidx.car.app.validation.HostValidator
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -20,6 +21,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import com.nuvio.app.car.screens.CarHomeScreen
+import com.nuvio.app.car.screens.CarStartScreen
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.profiles.ProfileRepository
 
@@ -63,7 +65,10 @@ class NuvioCarSession : Session() {
                 player.release()
             }
         })
-        return CarHomeScreen(carContext, player, surface)
+        // The video screen is the root; the landing page opens on top of it, and Back reveals it.
+        val home = CarHomeScreen(carContext, player, surface)
+        carContext.getCarService(ScreenManager::class.java).push(home)
+        return CarStartScreen(carContext, player)
     }
 }
 

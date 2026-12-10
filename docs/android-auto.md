@@ -23,8 +23,17 @@ while the car is stopped (see "Video while driving").
 
 ## Car screens
 
-Home (video) → Browse → catalog → episodes (series only) → streams. Search replaces the Browse
-and catalog steps. That's at most five screens, which is the host's limit.
+Nuvio Auto opens on a landing page: the last Live TV channel, Continue watching (the same list
+as the phone's home, resumed at the saved spot), then Live TV, Collections and Browse. Back goes
+to the video screen, whose *Home* button opens the landing page again.
+
+Video → Browse → catalog → episodes (series only) → streams. Search replaces the Browse and
+catalog steps. Collections (from the landing page or the top of Browse) lists each collection's
+folders, and a folder shows all its sources merged. Keep paths to five screens or fewer, which is
+the host's limit.
+
+Videos played on the car save their position to the app's watch progress, so they show up in
+Continue watching on the car and on the phone. Live TV doesn't.
 
 ## Install
 
@@ -91,9 +100,10 @@ sound*:
   that in the car stream list, judged from the stream's name. Streams with no resolution in the
   name stay. If every stream would be hidden, all of them are shown. Adaptive streams (HLS, DASH,
   YouTube) also stop fetching renditions sharper than the car screen.
-- **Sound sync**: wireless Android Auto delays the sound a little. If lips move before you hear
-  the words, tap *Sound is late* until they match (50 ms per tap); *Sound is early* goes the other
-  way. It applies straight away and is remembered.
+- **Sound sync** opens a menu: *Sound comes after the picture* (lips move first; offsets 100 to
+  800 ms) or *Sound comes before the picture* (50 to 500 ms), each with ready-made offsets, plus
+  50 ms nudges and *In sync*. It applies straight away and is remembered. The phone's
+  Settings > Android Auto page has the same offsets.
 
 ## Live TV
 

@@ -88,26 +88,50 @@ private fun CarScreenSection(isTablet: Boolean) {
                 }
             }
             SettingsGroupDivider(isTablet = isTablet)
+            fun setDelay(value: Int) {
+                CarVideoSettings.setAudioDelay(context, value)
+                delay = CarVideoSettings.audioDelayMs
+            }
             SettingsChipRow(
-                title = "Sound sync",
-                description = "Wireless Android Auto delays the sound. If lips move before you hear the words, hold the picture back.",
-                footer = when {
-                    delay == 0 -> "In sync (no adjustment)"
-                    delay > 0 -> "Picture held back $delay ms"
-                    else -> "Picture moved ${-delay} ms earlier"
-                },
+                title = "Sound comes after the picture",
+                description = "Lips move before you hear the words. Common on wireless Android Auto. Pick how far to hold the picture back.",
+                footer = CarVideoSettings.describeSync(delay),
                 isTablet = isTablet,
             ) {
-                fun set(value: Int) {
-                    CarVideoSettings.setAudioDelay(context, value)
-                    delay = CarVideoSettings.audioDelayMs
+                CarVideoSettings.SOUND_LATE_PRESETS.forEach { ms ->
+                    FilterChip(
+                        selected = delay == ms,
+                        onClick = { setDelay(ms) },
+                        label = { Text("$ms ms") },
+                    )
                 }
-                OutlinedButton(onClick = { set(delay - SYNC_STEP_MS) }) { Text("− $SYNC_STEP_MS ms") }
-                OutlinedButton(onClick = { set(delay + SYNC_STEP_MS) }) { Text("+ $SYNC_STEP_MS ms") }
-                OutlinedButton(onClick = { set(0) }) { Text("Reset") }
+            }
+            SettingsGroupDivider(isTablet = isTablet)
+            SettingsChipRow(
+                title = "Sound comes before the picture",
+                description = "You hear the words before the lips move. Pick how far to move the picture earlier.",
+                isTablet = isTablet,
+            ) {
+                CarVideoSettings.SOUND_EARLY_PRESETS.forEach { ms ->
+                    FilterChip(
+                        selected = delay == -ms,
+                        onClick = { setDelay(-ms) },
+                        label = { Text("$ms ms") },
+                    )
+                }
+            }
+            SettingsGroupDivider(isTablet = isTablet)
+            SettingsChipRow(
+                title = "Fine tune sound sync",
+                description = "Nudge the offset in small steps, or go back to no adjustment.",
+                isTablet = isTablet,
+            ) {
+                OutlinedButton(onClick = { setDelay(delay - SYNC_STEP_MS) }) { Text("− $SYNC_STEP_MS ms") }
+                OutlinedButton(onClick = { setDelay(delay + SYNC_STEP_MS) }) { Text("+ $SYNC_STEP_MS ms") }
+                OutlinedButton(onClick = { setDelay(0) }) { Text("In sync") }
             }
         }
-        Note("You can also change these on the car: tap the sliders button while a video plays.")
+        Note("You can also change these on the car: tap the sliders button while a video plays, then Sound sync.")
     }
 }
 
