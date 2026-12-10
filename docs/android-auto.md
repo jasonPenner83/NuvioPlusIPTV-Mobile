@@ -120,6 +120,12 @@ the car won't report its speed), a full-screen "Video pauses while driving" scre
 video. The sound keeps playing, with Pause/Play and Stop buttons, and the picture comes back when
 the car stops.
 
+Reading the speed needs the car speed permission. Nuvio Auto asks for it the first time it opens
+on the car (the prompt shows on the phone), and Settings > Android Auto > Video while driving has
+a button for it too. The driving screen says why it's showing (the speed, a missing permission,
+or no speed from the car). For setups that hide the speed from apps, that page also has "Show
+video when the car doesn't report its speed" (off by default).
+
 ## Not in this milestone
 
 - Live TV's On Demand (provider movies/series), catch-up and a full guide grid on the car.

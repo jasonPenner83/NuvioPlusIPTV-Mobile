@@ -4,6 +4,7 @@ import androidx.car.app.CarContext
 import androidx.car.app.model.Action
 import androidx.car.app.model.MessageTemplate
 import androidx.car.app.model.Template
+import com.nuvio.app.car.CarDrivingStatus
 import com.nuvio.app.car.CarPlayer
 import kotlinx.coroutines.launch
 
@@ -15,6 +16,9 @@ internal class CarDrivingScreen(
     private var lastPlaying: Boolean? = null
 
     init {
+        scope.launch {
+            CarDrivingStatus.text.collect { invalidateSoon(minIntervalMs = 3_000L) }
+        }
         scope.launch {
             player.state.collect { state ->
                 if (state.isPlaying != lastPlaying || state.title != null) {
@@ -28,8 +32,10 @@ internal class CarDrivingScreen(
     override fun onGetTemplate(): Template {
         val state = player.state.value
         val playing = state.isPlaying
+        val status = CarDrivingStatus.text.value
         return MessageTemplate.Builder(
-            "Video pauses while driving. The sound keeps playing, and the picture comes back when you stop.",
+            "Video pauses while driving. The sound keeps playing, and the picture comes back when you stop." +
+                if (status.isNotBlank()) "\n\n$status" else "",
         )
             .setTitle(state.title ?: "Nuvio Auto")
             .addAction(

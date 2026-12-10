@@ -5,6 +5,9 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +26,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import com.nuvio.app.car.CarDrivingGuard
 import com.nuvio.app.car.CarVideoSettings
 import com.nuvio.app.car.CarVideoSettings.SYNC_STEP_MS
 
@@ -33,6 +38,7 @@ private const val PLAY_STORE_PACKAGE = "com.android.vending"
 
 internal fun LazyListScope.androidAutoFlavorSettingsContent(isTablet: Boolean) {
     item { CarScreenSection(isTablet) }
+    item { DrivingSection(isTablet) }
     item { PassengerSection(isTablet) }
     item { SetupSection(isTablet) }
 }
@@ -132,6 +138,52 @@ private fun CarScreenSection(isTablet: Boolean) {
             }
         }
         Note("You can also change these on the car: tap the sliders button while a video plays, then Sound sync.")
+    }
+}
+
+@Composable
+private fun DrivingSection(isTablet: Boolean) {
+    val context = rememberCarSettings()
+    fun granted() = ContextCompat.checkSelfPermission(context, CarDrivingGuard.SPEED_PERMISSION) ==
+        PackageManager.PERMISSION_GRANTED
+    var speedAllowed by remember { mutableStateOf(granted()) }
+    var noSpeedOk by remember { mutableStateOf(CarVideoSettings.videoWithoutSpeed) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        speedAllowed = ok || granted()
+        if (!speedAllowed) {
+            // Denied for good: send them to the app's permission page.
+            context.startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
+    }
+
+    SettingsSection(title = "Video while driving", isTablet = isTablet) {
+        SettingsGroup(isTablet = isTablet) {
+            SettingsNavigationRow(
+                title = if (speedAllowed) "Car speed permission: allowed" else "Car speed permission: tap to allow",
+                description = if (speedAllowed) {
+                    "Video shows when the car reports it's stopped and is covered when it's moving."
+                } else {
+                    "Without it the car can't tell Nuvio Auto it's parked, so video stays covered."
+                },
+                isTablet = isTablet,
+                onClick = { if (!speedAllowed) launcher.launch(CarDrivingGuard.SPEED_PERMISSION) },
+            )
+            SettingsGroupDivider(isTablet = isTablet)
+            SettingsSwitchRow(
+                title = "Show video when the car doesn't report its speed",
+                description = "Off is the safe default. Turn on only if your setup hides the speed from apps and you only watch when parked.",
+                checked = noSpeedOk,
+                isTablet = isTablet,
+                onCheckedChange = {
+                    CarVideoSettings.setVideoWithoutSpeed(context, it)
+                    noSpeedOk = it
+                },
+            )
+        }
+        Note("Changes apply the next time Nuvio Auto opens on the car.")
     }
 }
 

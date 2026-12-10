@@ -60,6 +60,13 @@ object CarVideoSettings {
     @Volatile var dlnaEnabled: Boolean = true
         private set
 
+    /**
+     * Show video when the car doesn't report its speed. Off by default (safe as shipped); for
+     * setups where a proxy hides the speed from apps.
+     */
+    @Volatile var videoWithoutSpeed: Boolean = false
+        private set
+
     private var loaded = false
 
     fun load(context: Context) {
@@ -69,6 +76,7 @@ object CarVideoSettings {
         audioDelayMs = p.getInt("delay", 0).coerceIn(-SYNC_LIMIT_MS, SYNC_LIMIT_MS)
         passengerPageEnabled = p.getBoolean("passenger_page", true)
         dlnaEnabled = p.getBoolean("dlna", true)
+        videoWithoutSpeed = p.getBoolean("no_speed_ok", false)
         maxQuality = runCatching { MaxQuality.valueOf(p.getString("maxq", null) ?: "P1080") }.getOrDefault(MaxQuality.P1080)
         loaded = true
     }
@@ -93,6 +101,11 @@ object CarVideoSettings {
         save(context)
     }
 
+    fun setVideoWithoutSpeed(context: Context, enabled: Boolean) {
+        videoWithoutSpeed = enabled
+        save(context)
+    }
+
     fun setMaxQuality(context: Context, quality: MaxQuality) {
         maxQuality = quality
         save(context)
@@ -105,6 +118,7 @@ object CarVideoSettings {
             .putString("maxq", maxQuality.name)
             .putBoolean("passenger_page", passengerPageEnabled)
             .putBoolean("dlna", dlnaEnabled)
+            .putBoolean("no_speed_ok", videoWithoutSpeed)
             .apply()
     }
 }
