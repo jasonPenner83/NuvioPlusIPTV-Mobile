@@ -21,6 +21,7 @@ import com.nuvio.app.features.livetv.ondemand.OnDemandPlayback
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.watchprogress.WatchProgressEntry
 import com.nuvio.app.features.watchprogress.WatchProgressRepository
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /**
@@ -40,7 +41,8 @@ class CarStartScreen(
         LiveTvRepository.ensureLoaded()
         WatchProgressRepository.ensureLoaded()
         scope.launch {
-            LiveTvRepository.displayChannels.collect {
+            // Channels change with the playlists and with the profile (each profile can hide playlists).
+            combine(LiveTvRepository.displayChannels, LiveTvPreferences.userState) { _, _ -> }.collect {
                 channels = CarLiveTv.channels()
                 invalidateSoon()
             }
