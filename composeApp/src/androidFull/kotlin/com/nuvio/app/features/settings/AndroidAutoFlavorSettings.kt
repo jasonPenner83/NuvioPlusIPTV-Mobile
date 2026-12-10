@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -29,6 +30,10 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.nuvio.app.car.CarDrivingGuard
 import com.nuvio.app.car.CarVideoSettings
+import com.nuvio.app.car.update.NuvioAutoUpdater
+import kotlinx.coroutines.launch
+import java.text.DateFormat
+import java.util.Date
 import com.nuvio.app.car.CarVideoSettings.SYNC_STEP_MS
 
 internal val androidAutoFlavorAvailable: Boolean = true
@@ -40,6 +45,7 @@ internal fun LazyListScope.androidAutoFlavorSettingsContent(isTablet: Boolean) {
     item { CarScreenSection(isTablet) }
     item { DrivingSection(isTablet) }
     item { PassengerSection(isTablet) }
+    item { UpdateSection(isTablet) }
     item { SetupSection(isTablet) }
 }
 
@@ -218,6 +224,79 @@ private fun PassengerSection(isTablet: Boolean) {
             )
         }
         Note("Changes apply the next time Nuvio Auto opens on the car. \"Play on car\" in the share menu always works.")
+    }
+}
+
+@Composable
+private fun UpdateSection(isTablet: Boolean) {
+    val context = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
+    var release by remember { mutableStateOf<NuvioAutoUpdater.Release?>(null) }
+    var status by remember { mutableStateOf("Updates install over this copy, so your logins and playlists stay.") }
+    var busy by remember { mutableStateOf(false) }
+    val dateFormat = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
+
+    fun check() {
+        busy = true
+        status = "Checking…"
+        scope.launch {
+            NuvioAutoUpdater.latest()
+                .onSuccess { latest ->
+                    release = latest
+                    val built = dateFormat.format(Date(latest.builtAtMs))
+                    status = if (NuvioAutoUpdater.isNewer(context, latest)) {
+                        "New build from $built is ready to install."
+                    } else {
+                        "You have the latest build ($built)."
+                    }
+                }
+                .onFailure { status = "Couldn't check: ${it.message}" }
+            busy = false
+        }
+    }
+
+    fun install(latest: NuvioAutoUpdater.Release) {
+        when (NuvioAutoUpdater.shizukuState()) {
+            NuvioAutoUpdater.ShizukuState.NOT_RUNNING -> {
+                status = "Start Shizuku first (the same one KingInstaller uses), then tap again."
+                return
+            }
+            NuvioAutoUpdater.ShizukuState.NEEDS_PERMISSION -> {
+                NuvioAutoUpdater.requestShizuku { ok ->
+                    status = if (ok) "Shizuku allowed. Tap Update now again." else "Shizuku permission was denied."
+                }
+                return
+            }
+            NuvioAutoUpdater.ShizukuState.READY -> Unit
+        }
+        busy = true
+        status = "Downloading…"
+        scope.launch {
+            NuvioAutoUpdater.downloadAndInstall(context, latest) { fraction ->
+                scope.launch { status = "Downloading… ${(fraction * 100).toInt()}%" }
+            }
+                .onSuccess { status = "Installed. Nuvio will restart." }
+                .onFailure { status = "Update failed: ${it.message}" }
+            busy = false
+        }
+    }
+
+    SettingsSection(title = "Updates", isTablet = isTablet) {
+        SettingsGroup(isTablet = isTablet) {
+            SettingsChipRow(
+                title = "Update Nuvio Auto",
+                description = "Installs the newest build through Shizuku with a Play Store installer record, like KingInstaller. No uninstall, nothing to re-enter.",
+                footer = status,
+                isTablet = isTablet,
+            ) {
+                OutlinedButton(enabled = !busy, onClick = { check() }) { Text("Check for update") }
+                val latest = release
+                if (latest != null && NuvioAutoUpdater.isNewer(context, latest)) {
+                    OutlinedButton(enabled = !busy, onClick = { install(latest) }) { Text("Update now") }
+                }
+            }
+        }
+        Note("Nuvio closes while the update installs. Open it again afterwards.")
     }
 }
 

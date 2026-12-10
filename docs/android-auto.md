@@ -126,6 +126,19 @@ a button for it too. The driving screen says why it's showing (the speed, a miss
 or no speed from the car). For setups that hide the speed from apps, that page also has "Show
 video when the car doesn't report its speed" (off by default).
 
+## Updating
+
+Settings > Android Auto > Updates > *Check for update* compares the nuvio-auto-latest build with
+this copy. *Update now* downloads it and installs it over this copy through Shizuku, with the Play
+Store installer record (like KingInstaller). Don't uninstall first: installing over keeps logins,
+playlists and settings. Shizuku has to be running, and Nuvio asks for Shizuku permission once.
+
+## Car settings and profiles
+
+The landing page's gear button opens car Settings: Profile (switch profiles; PIN-protected ones
+are switched on the phone), Picture and quality, Sound sync, and Video while driving (what the
+speed check sees, with a button to ask for the speed permission again).
+
 ## Not in this milestone
 
 - Live TV's On Demand (provider movies/series), catch-up and a full guide grid on the car.

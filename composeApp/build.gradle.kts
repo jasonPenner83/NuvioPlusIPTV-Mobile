@@ -624,6 +624,9 @@ kotlin {
                     // Nuvio Auto (Android Auto): Car App Library, full/sideload builds only.
                     implementation(libs.androidx.car.app)
                     implementation(libs.androidx.car.app.projected)
+                    // Nuvio Auto updater: installs updates through Shizuku with a Play Store installer record.
+                    implementation(libs.shizuku.api)
+                    implementation(libs.shizuku.provider)
                 }
             }
         }

@@ -18,6 +18,7 @@ import com.nuvio.app.features.livetv.data.LiveTvRepository
 import com.nuvio.app.features.livetv.model.ChannelPlacement
 import com.nuvio.app.features.livetv.model.LiveChannel
 import com.nuvio.app.features.livetv.ondemand.OnDemandPlayback
+import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.watchprogress.WatchProgressEntry
 import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import kotlinx.coroutines.launch
@@ -43,6 +44,9 @@ class CarStartScreen(
                 channels = CarLiveTv.channels()
                 invalidateSoon()
             }
+        }
+        scope.launch {
+            ProfileRepository.state.collect { invalidateSoon() }
         }
         scope.launch {
             WatchProgressRepository.uiState.collect {
@@ -152,7 +156,10 @@ class CarStartScreen(
         }
 
         val builder = ListTemplate.Builder()
-            .setTitle("Nuvio Auto")
+            .setTitle(
+                ProfileRepository.state.value.activeProfile?.name?.takeIf { it.isNotBlank() }
+                    ?.let { "Nuvio Auto · $it" } ?: "Nuvio Auto",
+            )
             .setHeaderAction(Action.BACK)
             .setActionStrip(
                 ActionStrip.Builder()
@@ -160,6 +167,12 @@ class CarStartScreen(
                         Action.Builder()
                             .setIcon(icon(R.drawable.car_ic_search))
                             .setOnClickListener { screenManager.push(CarSearchScreen(carContext, player)) }
+                            .build(),
+                    )
+                    .addAction(
+                        Action.Builder()
+                            .setIcon(icon(R.drawable.car_ic_settings))
+                            .setOnClickListener { screenManager.push(CarSettingsScreen(carContext, player)) }
                             .build(),
                     )
                     .build(),
