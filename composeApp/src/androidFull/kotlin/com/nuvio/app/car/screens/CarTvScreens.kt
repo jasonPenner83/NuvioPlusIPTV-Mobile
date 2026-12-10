@@ -22,6 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /**
@@ -110,6 +111,7 @@ internal object CarTvPlayback {
                     headers = headers,
                     title = channel.name,
                     subtitle = "Live TV  •  ${channel.group}",
+                    artworkUrl = channel.logo,
                 )
                 LiveTvPreferences.recordWatched(channel.key)
             } catch (e: CancellationException) {
@@ -202,7 +204,8 @@ internal class CarTvScreen(
     init {
         LiveTvRepository.ensureLoaded()
         scope.launch {
-            LiveTvRepository.displayChannels.collect {
+            // Channels change with the playlists and with the profile (each profile can hide playlists).
+            combine(LiveTvRepository.displayChannels, LiveTvPreferences.userState) { _, _ -> }.collect {
                 channels = CarLiveTv.channels()
                 invalidateSoon()
             }

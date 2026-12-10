@@ -123,6 +123,7 @@ class CarEpisodesScreen(
                                     subtitle = rowTitle,
                                     season = video.season,
                                     episode = video.episode,
+                                    poster = item.poster,
                                 ),
                             )
                         }

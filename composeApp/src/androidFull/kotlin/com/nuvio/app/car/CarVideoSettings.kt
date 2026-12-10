@@ -26,6 +26,19 @@ object CarVideoSettings {
     const val SYNC_STEP_MS = 50
     const val SYNC_LIMIT_MS = 1_000
 
+    /** Ready-made offsets for sound that arrives after the picture (picture held back). */
+    val SOUND_LATE_PRESETS = listOf(100, 200, 300, 400, 600, 800)
+
+    /** Ready-made offsets for sound that arrives before the picture (picture moved earlier). */
+    val SOUND_EARLY_PRESETS = listOf(50, 100, 150, 200, 300, 500)
+
+    /** Plain words for an offset, as shown on the car and the phone. */
+    fun describeSync(delayMs: Int): String = when {
+        delayMs == 0 -> "In sync (no adjustment)"
+        delayMs > 0 -> "Sound after picture: picture held back $delayMs ms"
+        else -> "Sound before picture: picture moved ${-delayMs} ms earlier"
+    }
+
     @Volatile var sizeMode: SizeMode = SizeMode.FIT
         private set
 
@@ -47,6 +60,13 @@ object CarVideoSettings {
     @Volatile var dlnaEnabled: Boolean = true
         private set
 
+    /**
+     * Show video when the car doesn't report its speed. Off by default (safe as shipped); for
+     * setups where a proxy hides the speed from apps.
+     */
+    @Volatile var videoWithoutSpeed: Boolean = false
+        private set
+
     private var loaded = false
 
     fun load(context: Context) {
@@ -56,6 +76,7 @@ object CarVideoSettings {
         audioDelayMs = p.getInt("delay", 0).coerceIn(-SYNC_LIMIT_MS, SYNC_LIMIT_MS)
         passengerPageEnabled = p.getBoolean("passenger_page", true)
         dlnaEnabled = p.getBoolean("dlna", true)
+        videoWithoutSpeed = p.getBoolean("no_speed_ok", false)
         maxQuality = runCatching { MaxQuality.valueOf(p.getString("maxq", null) ?: "P1080") }.getOrDefault(MaxQuality.P1080)
         loaded = true
     }
@@ -80,6 +101,11 @@ object CarVideoSettings {
         save(context)
     }
 
+    fun setVideoWithoutSpeed(context: Context, enabled: Boolean) {
+        videoWithoutSpeed = enabled
+        save(context)
+    }
+
     fun setMaxQuality(context: Context, quality: MaxQuality) {
         maxQuality = quality
         save(context)
@@ -92,6 +118,7 @@ object CarVideoSettings {
             .putString("maxq", maxQuality.name)
             .putBoolean("passenger_page", passengerPageEnabled)
             .putBoolean("dlna", dlnaEnabled)
+            .putBoolean("no_speed_ok", videoWithoutSpeed)
             .apply()
     }
 }

@@ -1,5 +1,6 @@
 package com.nuvio.app.car
 
+import android.content.pm.PackageManager
 import androidx.car.app.CarContext
 import androidx.car.app.ScreenManager
 import androidx.car.app.hardware.CarHardwareManager
@@ -26,7 +27,9 @@ import kotlinx.coroutines.launch
  * Sound keeps playing, like a music app. When the car stops, the video shows again.
  *
  * Setups that report the car as stopped (for example aa-proxy-rs with video_in_motion at the
- * Full level, which zeroes the speed) are treated as stopped.
+ * Full level, which zeroes the speed) are treated as stopped. If the speed can't be read at all,
+ * the video stays covered unless the user turned on "Show video when the car doesn't report its
+ * speed" on the phone.
  */
 internal class CarDrivingGuard(
     private val carContext: CarContext,
@@ -40,30 +43,73 @@ internal class CarDrivingGuard(
     private var listener: OnCarDataAvailableListener<Speed>? = null
 
     fun start() {
-        val ok = runCatching {
-            val info = carContext.getCarService(CarHardwareManager::class.java).carInfo
-            val l = OnCarDataAvailableListener<Speed> { speed -> onSpeed(speed) }
-            info.addSpeedListener(ContextCompat.getMainExecutor(carContext), l)
-            listener = l
-        }.onFailure { log.w(it) { "Car speed unavailable; video stays covered while playing" } }.isSuccess
-        if (!ok) _blocked.value = true
+        CarVideoSettings.load(carContext)
+        CarDrivingStatus.update("Waiting for the car's speed…")
+        unknownSpeed()
         scope.launch {
             combine(blocked, player.state) { isBlocked, state -> isBlocked && state.isActive }
                 .distinctUntilChanged()
                 .collect { cover -> if (cover) showCover() else hideCover() }
         }
+        if (hasSpeedPermission()) {
+            listen()
+        } else {
+            CarDrivingStatus.update("Nuvio Auto isn't allowed to read the car's speed yet. Allow it on the phone.")
+            runCatching {
+                carContext.requestPermissions(listOf(SPEED_PERMISSION)) { granted, _ ->
+                    if (SPEED_PERMISSION in granted) {
+                        listen()
+                    } else {
+                        CarDrivingStatus.update("Speed permission was denied. Allow it in Settings > Android Auto on the phone.")
+                    }
+                }
+            }.onFailure { log.w(it) { "Couldn't ask for the car speed permission" } }
+        }
+    }
+
+    private fun hasSpeedPermission(): Boolean =
+        ContextCompat.checkSelfPermission(carContext, SPEED_PERMISSION) == PackageManager.PERMISSION_GRANTED
+
+    private fun listen() {
+        if (listener != null) return
+        runCatching {
+            val info = carContext.getCarService(CarHardwareManager::class.java).carInfo
+            val l = OnCarDataAvailableListener<Speed> { speed -> onSpeed(speed) }
+            info.addSpeedListener(ContextCompat.getMainExecutor(carContext), l)
+            listener = l
+        }.onFailure {
+            log.w(it) { "Car speed unavailable" }
+            CarDrivingStatus.update("The car's speed can't be read (${it.javaClass.simpleName}).")
+            unknownSpeed()
+        }
     }
 
     private fun onSpeed(speed: Speed) {
-        val value = speed.rawSpeedMetersPerSecond
-        if (value.status != CarValue.STATUS_SUCCESS || value.value == null) {
-            // Unknown speed: play it safe.
-            _blocked.value = true
+        // Some cars fill only the display speed, so fall back to it.
+        val value = listOf(speed.rawSpeedMetersPerSecond, speed.displaySpeedMetersPerSecond)
+            .firstOrNull { it.status == CarValue.STATUS_SUCCESS && it.value != null }
+            ?.value
+        if (value == null) {
+            CarDrivingStatus.update("The car isn't reporting its speed (${statusName(speed.rawSpeedMetersPerSecond.status)}).")
+            unknownSpeed()
             return
         }
-        val metersPerSecond = kotlin.math.abs(value.value!!)
+        val metersPerSecond = kotlin.math.abs(value)
+        CarDrivingStatus.update("Car speed: ${"%.0f".format(metersPerSecond * 3.6f)} km/h")
         // Hysteresis so the cover doesn't flicker around walking speed.
         _blocked.value = if (_blocked.value) metersPerSecond > STOPPED_MPS else metersPerSecond > MOVING_MPS
+    }
+
+    /** Unknown speed: play it safe, unless the user chose otherwise on the phone. */
+    private fun unknownSpeed() {
+        _blocked.value = !CarVideoSettings.videoWithoutSpeed
+    }
+
+    private fun statusName(status: Int): String = when (status) {
+        CarValue.STATUS_UNAVAILABLE -> "unavailable"
+        CarValue.STATUS_UNIMPLEMENTED -> "not supported"
+        CarValue.STATUS_UNKNOWN -> "unknown"
+        else -> "status $status"
     }
 
     private fun showCover() {
@@ -88,10 +134,22 @@ internal class CarDrivingGuard(
         scope.cancel()
     }
 
-    private companion object {
+    companion object {
+        const val SPEED_PERMISSION = "com.google.android.gms.permission.CAR_SPEED"
+
         /** About 5 km/h: faster than this counts as driving. */
-        const val MOVING_MPS = 1.4f
+        private const val MOVING_MPS = 1.4f
         /** Below about 1 km/h counts as stopped again. */
-        const val STOPPED_MPS = 0.3f
+        private const val STOPPED_MPS = 0.3f
+    }
+}
+
+/** Why the video is (or isn't) covered, shown on the driving screen. */
+internal object CarDrivingStatus {
+    private val _text = MutableStateFlow("")
+    val text: StateFlow<String> = _text.asStateFlow()
+
+    fun update(value: String) {
+        _text.value = value
     }
 }

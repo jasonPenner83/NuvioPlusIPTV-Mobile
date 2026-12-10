@@ -12,7 +12,11 @@ import com.nuvio.app.car.CarVideoSettings
 import com.nuvio.app.car.guessStreamHeight
 import com.nuvio.app.features.debrid.DirectDebridPlayableResult
 import com.nuvio.app.features.debrid.DirectDebridPlaybackResolver
+import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.streams.StreamItem
+import com.nuvio.app.features.watchprogress.WatchProgressPlaybackSession
+import com.nuvio.app.features.watchprogress.WatchProgressRepository
+import com.nuvio.app.features.watchprogress.shouldTreatAsInProgressForContinueWatching
 import com.nuvio.app.features.streams.StreamsRepository
 import com.nuvio.app.features.streams.StreamsUiState
 import kotlinx.coroutines.CancellationException
@@ -35,6 +39,9 @@ class CarStreamsScreen(
     private val subtitle: String?,
     private val season: Int?,
     private val episode: Int?,
+    private val poster: String? = null,
+    /** Where to start; null means "resume from saved progress, if any". */
+    private val startPositionMs: Long? = null,
 ) : NuvioCarScreen(carContext) {
     private var state: StreamsUiState? = null
     private var preparing: String? = null
@@ -100,7 +107,15 @@ class CarStreamsScreen(
                     return@launch
                 }
                 val headers = playable.behaviorHints.proxyHeaders?.request.orEmpty()
-                player.play(url = url, headers = headers, title = title, subtitle = subtitle)
+                player.play(
+                    url = url,
+                    headers = headers,
+                    title = title,
+                    subtitle = subtitle,
+                    startPositionMs = resumePositionMs(),
+                    progress = progressSession(playable),
+                    artworkUrl = poster,
+                )
                 screenManager.popToRoot()
             } catch (cancel: CancellationException) {
                 throw cancel
@@ -108,6 +123,37 @@ class CarStreamsScreen(
                 fail(error.message ?: "Couldn't start this stream.")
             }
         }
+    }
+
+    private fun resumePositionMs(): Long {
+        startPositionMs?.let { return it }
+        val saved = runCatching {
+            WatchProgressRepository.progressForVideo(
+                videoId = videoId,
+                parentMetaId = parentMetaId,
+                seasonNumber = season,
+                episodeNumber = episode,
+            )
+        }.getOrNull() ?: return 0L
+        return if (saved.shouldTreatAsInProgressForContinueWatching()) saved.lastPositionMs else 0L
+    }
+
+    private fun progressSession(stream: StreamItem): WatchProgressPlaybackSession {
+        val metaType = if (season != null || episode != null) "series" else type
+        return WatchProgressPlaybackSession(
+            profileId = ProfileRepository.activeProfileId,
+            contentType = type,
+            parentMetaId = parentMetaId,
+            parentMetaType = metaType,
+            videoId = videoId,
+            title = title,
+            poster = poster,
+            seasonNumber = season,
+            episodeNumber = episode,
+            providerName = stream.addonName,
+            lastStreamTitle = stream.name,
+            lastStreamSubtitle = stream.description ?: stream.title,
+        )
     }
 
     private fun fail(message: String): StreamItem? {

@@ -23,8 +23,17 @@ while the car is stopped (see "Video while driving").
 
 ## Car screens
 
-Home (video) → Browse → catalog → episodes (series only) → streams. Search replaces the Browse
-and catalog steps. That's at most five screens, which is the host's limit.
+Nuvio Auto opens on a landing page: the last Live TV channel, Continue watching (the same list
+as the phone's home, resumed at the saved spot), then Live TV, Collections and Browse. Back goes
+to the video screen, whose *Home* button opens the landing page again.
+
+Video → Browse → catalog → episodes (series only) → streams. Search replaces the Browse and
+catalog steps. Collections (from the landing page or the top of Browse) lists each collection's
+folders, and a folder shows all its sources merged. Keep paths to five screens or fewer, which is
+the host's limit.
+
+Videos played on the car save their position to the app's watch progress, so they show up in
+Continue watching on the car and on the phone. Live TV doesn't.
 
 ## Install
 
@@ -91,9 +100,10 @@ sound*:
   that in the car stream list, judged from the stream's name. Streams with no resolution in the
   name stay. If every stream would be hidden, all of them are shown. Adaptive streams (HLS, DASH,
   YouTube) also stop fetching renditions sharper than the car screen.
-- **Sound sync**: wireless Android Auto delays the sound a little. If lips move before you hear
-  the words, tap *Sound is late* until they match (50 ms per tap); *Sound is early* goes the other
-  way. It applies straight away and is remembered.
+- **Sound sync** opens a menu: *Sound comes after the picture* (lips move first; offsets 100 to
+  800 ms) or *Sound comes before the picture* (50 to 500 ms), each with ready-made offsets, plus
+  50 ms nudges and *In sync*. It applies straight away and is remembered. The phone's
+  Settings > Android Auto page has the same offsets.
 
 ## Live TV
 
@@ -109,6 +119,34 @@ Video is for when the car is stopped. Nuvio Auto reads the car's speed: above ab
 the car won't report its speed), a full-screen "Video pauses while driving" screen covers the
 video. The sound keeps playing, with Pause/Play and Stop buttons, and the picture comes back when
 the car stops.
+
+Reading the speed needs the car speed permission. Nuvio Auto asks for it the first time it opens
+on the car (the prompt shows on the phone), and Settings > Android Auto > Video while driving has
+a button for it too. The driving screen says why it's showing (the speed, a missing permission,
+or no speed from the car). For setups that hide the speed from apps, that page also has "Show
+video when the car doesn't report its speed" (off by default).
+
+## What's playing (Android Auto taskbar)
+
+Nuvio Auto also registers as a media app, so Android Auto knows what's playing: the taskbar's
+now-playing card (when another app, like maps, is open) shows the show or channel with its
+artwork, and play/pause and next/previous work (next/previous change channel on Live TV and skip
+on videos), including steering-wheel buttons. It also adds a "Nuvio Auto Audio" entry to Android
+Auto's media apps listing favorite and recent Live TV channels for audio-only listening. Hide it
+in Android Auto's Customize launcher if you don't want it.
+
+## Updating
+
+Settings > Android Auto > Updates > *Check for update* compares the nuvio-auto-latest build with
+this copy. *Update now* downloads it and installs it over this copy through Shizuku, with the Play
+Store installer record (like KingInstaller). Don't uninstall first: installing over keeps logins,
+playlists and settings. Shizuku has to be running, and Nuvio asks for Shizuku permission once.
+
+## Car settings and profiles
+
+The landing page's gear button opens car Settings: Profile (switch profiles; PIN-protected ones
+are switched on the phone), Picture and quality, Sound sync, and Video while driving (what the
+speed check sees, with a button to ask for the speed permission again).
 
 ## Not in this milestone
 

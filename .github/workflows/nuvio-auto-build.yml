@@ -54,7 +54,21 @@ jobs:
           chmod +x gradlew
           sed -i -E 's/^org\.gradle\.jvmargs=.*/org.gradle.jvmargs=-Xmx6144M -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=1024m/; s/^kotlin\.daemon\.jvmargs=.*/kotlin.daemon.jvmargs=-Xmx5120M/' gradle.properties
           echo 'org.gradle.workers.max=3' >> gradle.properties
-          ./gradlew :androidApp:assembleFullDebug --stacktrace
+          # Sign with the committed key explicitly. Copying it to ~/.android wasn't enough: the
+          # build made a fresh debug key every run, so updates wouldn't install over each other.
+          ./gradlew :androidApp:assembleFullDebug --stacktrace \
+            -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/ci/nuvio-auto/debug.keystore" \
+            -Pandroid.injected.signing.store.password=android \
+            -Pandroid.injected.signing.key.alias=androiddebugkey \
+            -Pandroid.injected.signing.key.password=android
+
+      - name: Check the APK is signed with the committed key
+        run: |
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          want=$(keytool -list -v -keystore ci/nuvio-auto/debug.keystore -storepass android -alias androiddebugkey | sed -n 's/.*SHA256: //p' | tr -d ':' | tr 'A-F' 'a-f')
+          got=$("$apksigner" verify --print-certs androidApp/build/outputs/apk/full/debug/*.apk | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1)
+          echo "want=$want got=$got"
+          test "$want" = "$got"
 
       - name: Collect APK
         id: apk

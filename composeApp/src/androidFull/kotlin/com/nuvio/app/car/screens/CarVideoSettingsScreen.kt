@@ -8,8 +8,6 @@ import androidx.car.app.model.Row
 import androidx.car.app.model.Template
 import com.nuvio.app.car.CarPlayer
 import com.nuvio.app.car.CarVideoSettings
-import com.nuvio.app.car.CarVideoSettings.SYNC_STEP_MS
-import kotlin.math.abs
 
 /** Picture size (Fit / Fill / Stretch) and sound sync, changed while the video plays. */
 class CarVideoSettingsScreen(
@@ -19,6 +17,7 @@ class CarVideoSettingsScreen(
 
     init {
         CarVideoSettings.load(carContext)
+        refreshOnReturn()
     }
 
     override fun onGetTemplate(): Template {
@@ -28,11 +27,6 @@ class CarVideoSettingsScreen(
             "This phone can't do ${mode.label}, so the picture is stretched"
         } else {
             mode.detail
-        }
-        val syncText = when {
-            delay == 0 -> "In sync (no adjustment)"
-            delay > 0 -> "Picture held back $delay ms"
-            else -> "Picture moved ${abs(delay)} ms earlier"
         }
         val list = ItemList.Builder()
             .addItem(
@@ -63,32 +57,11 @@ class CarVideoSettingsScreen(
             )
             .addItem(
                 Row.Builder()
-                    .setTitle("Sound is late (lips move first)")
-                    .addText("Hold the picture back $SYNC_STEP_MS ms more  •  $syncText")
-                    .setOnClickListener {
-                        CarVideoSettings.setAudioDelay(carContext, delay + SYNC_STEP_MS)
-                        invalidate()
-                    }
-                    .build(),
-            )
-            .addItem(
-                Row.Builder()
-                    .setTitle("Sound is early")
-                    .addText("Hold the picture back $SYNC_STEP_MS ms less")
-                    .setOnClickListener {
-                        CarVideoSettings.setAudioDelay(carContext, delay - SYNC_STEP_MS)
-                        invalidate()
-                    }
-                    .build(),
-            )
-            .addItem(
-                Row.Builder()
-                    .setTitle("Reset sound sync")
-                    .addText("Back to no adjustment")
-                    .setOnClickListener {
-                        CarVideoSettings.setAudioDelay(carContext, 0)
-                        invalidate()
-                    }
+                    .setTitle("Sound sync")
+                    .addText(CarVideoSettings.describeSync(delay))
+                    .addText("Sound after or before the picture, with set offsets")
+                    .setBrowsable(true)
+                    .setOnClickListener { screenManager.push(CarSoundSyncScreen(carContext)) }
                     .build(),
             )
         return ListTemplate.Builder()
