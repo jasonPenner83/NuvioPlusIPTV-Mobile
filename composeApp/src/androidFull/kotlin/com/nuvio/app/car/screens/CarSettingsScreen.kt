@@ -13,6 +13,7 @@ import com.nuvio.app.car.CarDrivingGuard
 import com.nuvio.app.car.CarDrivingStatus
 import com.nuvio.app.car.CarPlayer
 import com.nuvio.app.car.CarVideoSettings
+import com.nuvio.app.car.cast.CarCastHub
 import com.nuvio.app.features.profiles.ProfileRepository
 import kotlinx.coroutines.launch
 
@@ -57,6 +58,18 @@ class CarSettingsScreen(
                     .addText(CarVideoSettings.describeSync(CarVideoSettings.audioDelayMs))
                     .setBrowsable(true)
                     .setOnClickListener { screenManager.push(CarSoundSyncScreen(carContext)) }
+                    .build(),
+            )
+            .addItem(
+                Row.Builder()
+                    .setTitle("Passenger page")
+                    .addText(
+                        when {
+                            !CarVideoSettings.passengerPageEnabled -> "Off. Turn it on in Settings > Android Auto on the phone"
+                            CarCastHub.passengerAddresses.isEmpty() -> "No Wi-Fi address yet"
+                            else -> "Open on a phone on the same Wi-Fi: " + CarCastHub.passengerAddresses.joinToString("  or  ")
+                        }.carLine(120),
+                    )
                     .build(),
             )
             .addItem(

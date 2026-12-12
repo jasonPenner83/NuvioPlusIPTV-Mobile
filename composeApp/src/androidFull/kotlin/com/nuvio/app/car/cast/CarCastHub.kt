@@ -42,6 +42,9 @@ object CarCastHub {
     @Volatile
     var carConnected: Boolean = false
 
+    /** Where passengers open the "send to car" page, while Nuvio Auto runs (empty if off). */
+    @Volatile var passengerAddresses: List<String> = emptyList()
+
     /** Updated by the car session for the passenger page's "now playing" line. */
     @Volatile
     var nowPlaying: String? = null

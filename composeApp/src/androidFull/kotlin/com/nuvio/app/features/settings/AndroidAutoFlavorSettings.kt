@@ -235,7 +235,14 @@ private fun PassengerSection(isTablet: Boolean) {
                 },
             )
         }
-        Note("Changes apply the next time Nuvio Auto opens on the car. \"Play on car\" in the share menu always works.")
+        val live = com.nuvio.app.car.cast.CarCastHub.passengerAddresses
+        Note(
+            if (page && live.isNotEmpty()) {
+                "Passenger page now: " + live.joinToString(" or ") + " (open it on a phone on the same Wi-Fi). \"Play on car\" in the share menu always works."
+            } else {
+                "The passenger page runs while Nuvio Auto is open on the car; its address shows here and in the car's Settings. Changes apply the next time Nuvio Auto opens. \"Play on car\" in the share menu always works."
+            },
+        )
     }
 }
 

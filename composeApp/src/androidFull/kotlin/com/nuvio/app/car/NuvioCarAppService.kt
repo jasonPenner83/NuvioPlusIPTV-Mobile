@@ -110,6 +110,7 @@ internal class CarCastBridge(
         if (CarVideoSettings.passengerPageEnabled) web.start()
         if (CarVideoSettings.dlnaEnabled) runCatching { dlna.start() }
         val addresses = if (CarVideoSettings.passengerPageEnabled) web.addresses() else emptyList()
+        CarCastHub.passengerAddresses = addresses
         if (addresses.isNotEmpty()) {
             surface.castHint = "Send videos from a phone: ${addresses.first()}"
         }
@@ -152,6 +153,7 @@ internal class CarCastBridge(
     fun stop() {
         CarCastHub.carConnected = false
         CarCastHub.nowPlaying = null
+        CarCastHub.passengerAddresses = emptyList()
         web.release()
         runCatching { dlna.stop() }
         scope.cancel()
