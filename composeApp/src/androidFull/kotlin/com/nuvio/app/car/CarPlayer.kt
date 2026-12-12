@@ -42,6 +42,8 @@ data class CarPlaybackState(
     val durationMs: Long = 0L,
     val error: String? = null,
     val isLive: Boolean = false,
+    /** Played to the end. */
+    val isEnded: Boolean = false,
 )
 
 /**
@@ -104,6 +106,13 @@ class CarPlayer(private val context: Context) {
     // What the app's Continue watching should remember for this video (null for live TV).
     private var progressSession: WatchProgressPlaybackSession? = null
     private var currentArtwork: String? = null
+    private var currentBingeGroup: String? = null
+
+    /** What is playing, for Continue watching and "play next episode" (null for live TV). */
+    val progressInfo: WatchProgressPlaybackSession? get() = progressSession
+
+    /** The stream's binge group, so the next episode can pick a matching stream. */
+    val bingeGroup: String? get() = currentBingeGroup
 
     fun play(
         url: String,
@@ -114,10 +123,12 @@ class CarPlayer(private val context: Context) {
         audioUrl: String? = null,
         progress: WatchProgressPlaybackSession? = null,
         artworkUrl: String? = null,
+        bingeGroup: String? = null,
     ) {
         releasePlayer()
         progressSession = progress
         currentArtwork = artworkUrl
+        currentBingeGroup = bingeGroup
         currentUrl = url
         currentAudioUrl = audioUrl
         currentHeaders = headers
@@ -299,7 +310,7 @@ class CarPlayer(private val context: Context) {
         val url = currentUrl ?: return
         val snapshot = _state.value
         val position = player?.currentPosition ?: 0L
-        play(url, currentHeaders, snapshot.title.orEmpty(), snapshot.subtitle, position, currentAudioUrl, progressSession, currentArtwork)
+        play(url, currentHeaders, snapshot.title.orEmpty(), snapshot.subtitle, position, currentAudioUrl, progressSession, currentArtwork, currentBingeGroup)
     }
 
     private fun releasePlayer() {
@@ -362,6 +373,7 @@ class CarPlayer(private val context: Context) {
             positionMs = exo.currentPosition.coerceAtLeast(0L),
             durationMs = duration,
             isLive = exo.isCurrentMediaItemLive,
+            isEnded = exo.playbackState == Player.STATE_ENDED,
             error = if (exo.playerError == null) null else _state.value.error,
         )
     }

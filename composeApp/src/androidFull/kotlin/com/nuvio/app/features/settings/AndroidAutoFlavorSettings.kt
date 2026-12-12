@@ -62,6 +62,7 @@ private fun CarScreenSection(isTablet: Boolean) {
     var size by remember { mutableStateOf(CarVideoSettings.sizeMode) }
     var quality by remember { mutableStateOf(CarVideoSettings.maxQuality) }
     var delay by remember { mutableIntStateOf(CarVideoSettings.audioDelayMs) }
+    var autoNext by remember { mutableStateOf(CarVideoSettings.autoPlayNext) }
 
     SettingsSection(title = "On the car screen", isTablet = isTablet) {
         SettingsGroup(isTablet = isTablet) {
@@ -99,6 +100,17 @@ private fun CarScreenSection(isTablet: Boolean) {
                     )
                 }
             }
+            SettingsGroupDivider(isTablet = isTablet)
+            SettingsSwitchRow(
+                title = "Play next episode",
+                description = "When an episode ends, start the next one with a matching stream (same release or addon when possible).",
+                checked = autoNext,
+                isTablet = isTablet,
+                onCheckedChange = {
+                    CarVideoSettings.setAutoPlayNext(context, it)
+                    autoNext = it
+                },
+            )
             SettingsGroupDivider(isTablet = isTablet)
             fun setDelay(value: Int) {
                 CarVideoSettings.setAudioDelay(context, value)

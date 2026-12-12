@@ -67,6 +67,10 @@ object CarVideoSettings {
     @Volatile var videoWithoutSpeed: Boolean = false
         private set
 
+    /** Series: start the next episode when one ends. */
+    @Volatile var autoPlayNext: Boolean = true
+        private set
+
     private var loaded = false
 
     fun load(context: Context) {
@@ -77,6 +81,7 @@ object CarVideoSettings {
         passengerPageEnabled = p.getBoolean("passenger_page", true)
         dlnaEnabled = p.getBoolean("dlna", true)
         videoWithoutSpeed = p.getBoolean("no_speed_ok", false)
+        autoPlayNext = p.getBoolean("auto_next", true)
         maxQuality = runCatching { MaxQuality.valueOf(p.getString("maxq", null) ?: "P1080") }.getOrDefault(MaxQuality.P1080)
         loaded = true
     }
@@ -106,6 +111,11 @@ object CarVideoSettings {
         save(context)
     }
 
+    fun setAutoPlayNext(context: Context, enabled: Boolean) {
+        autoPlayNext = enabled
+        save(context)
+    }
+
     fun setMaxQuality(context: Context, quality: MaxQuality) {
         maxQuality = quality
         save(context)
@@ -119,6 +129,7 @@ object CarVideoSettings {
             .putBoolean("passenger_page", passengerPageEnabled)
             .putBoolean("dlna", dlnaEnabled)
             .putBoolean("no_speed_ok", videoWithoutSpeed)
+            .putBoolean("auto_next", autoPlayNext)
             .apply()
     }
 }

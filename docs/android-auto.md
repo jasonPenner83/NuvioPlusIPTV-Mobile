@@ -126,6 +126,13 @@ a button for it too. The driving screen says why it's showing (the speed, a miss
 or no speed from the car). For setups that hide the speed from apps, that page also has "Show
 video when the car doesn't report its speed" (off by default).
 
+## Play next episode
+
+With *Play next episode* on (the default; car Settings or the phone's Settings > Android Auto),
+when an episode plays to the end Nuvio Auto finds the next one (specials skipped), picks a stream
+from the same binge group (same release and quality) when an addon offers one, else the same
+addon, else the first usable stream, and starts it. A car message says what's up next.
+
 ## What's playing (Android Auto taskbar)
 
 Nuvio Auto also registers as a media app, so Android Auto knows what's playing: the taskbar's

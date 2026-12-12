@@ -9,9 +9,7 @@ import androidx.car.app.model.Row
 import androidx.car.app.model.Template
 import com.nuvio.app.car.CarPlayer
 import com.nuvio.app.car.CarVideoSettings
-import com.nuvio.app.car.guessStreamHeight
-import com.nuvio.app.features.debrid.DirectDebridPlayableResult
-import com.nuvio.app.features.debrid.DirectDebridPlaybackResolver
+import com.nuvio.app.car.CarStreamPicker
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.streams.StreamItem
 import com.nuvio.app.features.watchprogress.WatchProgressPlaybackSession
@@ -72,41 +70,19 @@ class CarStreamsScreen(
         }
     }
 
-    private fun streamHeight(stream: StreamItem): Int? = guessStreamHeight(
-        listOf(
-            stream.clientResolve?.stream?.raw?.parsed?.resolution,
-            stream.name,
-            stream.title,
-            stream.description,
-            stream.behaviorHints.filename,
-            stream.clientResolve?.filename,
-        ),
-    )
-
-    private fun isCarPlayable(stream: StreamItem): Boolean =
-        stream.playableDirectUrl != null || DirectDebridPlaybackResolver.shouldResolveToPlayableStream(stream)
-
     private fun play(stream: StreamItem) {
         if (preparing != null) return
         preparing = stream.streamLabel
         invalidate()
         scope.launch {
             try {
-                val playable = if (stream.playableDirectUrl != null) {
-                    stream
-                } else {
-                    when (val result = DirectDebridPlaybackResolver.resolveToPlayableStream(stream, season, episode)) {
-                        is DirectDebridPlayableResult.Success -> result.stream
-                        DirectDebridPlayableResult.NotCached -> fail("Not cached on your debrid service.")
-                        DirectDebridPlayableResult.MissingApiKey -> fail("Add your debrid key in Nuvio on your phone.")
-                        else -> fail("Couldn't prepare this stream.")
+                val (playable, url, headers) = when (val r = CarStreamPicker.resolve(stream, season, episode)) {
+                    is CarStreamPicker.Resolved.Ok -> Triple(r.stream, r.url, r.headers)
+                    is CarStreamPicker.Resolved.Failed -> {
+                        fail(r.message)
+                        return@launch
                     }
-                } ?: return@launch
-                val url = playable.playableDirectUrl ?: run {
-                    fail("This stream has no playable link.")
-                    return@launch
                 }
-                val headers = playable.behaviorHints.proxyHeaders?.request.orEmpty()
                 player.play(
                     url = url,
                     headers = headers,
@@ -115,6 +91,7 @@ class CarStreamsScreen(
                     startPositionMs = resumePositionMs(),
                     progress = progressSession(playable),
                     artworkUrl = poster,
+                    bingeGroup = stream.behaviorHints.bingeGroup,
                 )
                 screenManager.popToRoot()
             } catch (cancel: CancellationException) {
@@ -171,12 +148,10 @@ class CarStreamsScreen(
         val current = state
         val playable = current?.groups.orEmpty()
             .flatMap { group -> group.streams }
-            .filter(::isCarPlayable)
+            .filter(CarStreamPicker::isCarPlayable)
         // Hide streams sharper than the car screen needs (they cost data for nothing). If that
         // would hide everything, show them all rather than an empty list.
-        val maxHeight = CarVideoSettings.maxQuality.maxHeight
-        val fitting = playable.filter { (streamHeight(it) ?: 0) <= maxHeight }
-        val streams = fitting.ifEmpty { playable }
+        val streams = current?.let(CarStreamPicker::usable).orEmpty()
         if (preparing != null || current == null || (streams.isEmpty() && current.isAnyLoading)) {
             return builder.setLoading(true).build()
         }

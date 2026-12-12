@@ -55,13 +55,16 @@ class NuvioCarSession : Session() {
         cast.start()
         val driving = CarDrivingGuard(carContext, player)
         CarMediaHub.register(carContext, player)
+        val autoNext = CarAutoNext(carContext, player)
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onCreate(owner: LifecycleOwner) {
                 driving.start()
+                autoNext.start()
             }
 
             override fun onDestroy(owner: LifecycleOwner) {
                 driving.stop()
+                autoNext.stop()
                 CarMediaHub.unregister(player)
                 cast.stop()
                 surface.unregister()

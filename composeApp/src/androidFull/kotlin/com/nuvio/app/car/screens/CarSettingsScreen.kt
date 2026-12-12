@@ -61,6 +61,16 @@ class CarSettingsScreen(
             )
             .addItem(
                 Row.Builder()
+                    .setTitle("Play next episode")
+                    .addText(if (CarVideoSettings.autoPlayNext) "On: series keep going. Tap to turn off" else "Off. Tap to turn on")
+                    .setOnClickListener {
+                        CarVideoSettings.setAutoPlayNext(carContext, !CarVideoSettings.autoPlayNext)
+                        invalidate()
+                    }
+                    .build(),
+            )
+            .addItem(
+                Row.Builder()
                     .setTitle("Video while driving")
                     .addText(CarDrivingStatus.text.value.ifBlank { "Video shows only when the car is stopped" }.carLine(120))
                     .addText(if (speedAllowed) "Speed permission: allowed" else "Speed permission: missing. Tap to ask again")
