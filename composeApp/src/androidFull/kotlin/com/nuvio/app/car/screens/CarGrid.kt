@@ -35,6 +35,15 @@ internal fun CarContext.gridLimit(): Int =
             .getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_GRID)
     }.getOrDefault(6).coerceIn(1, 100)
 
+/**
+ * Rough count of large tiles that fit across the car screen. Hosts don't report columns, and
+ * sections can't scroll sideways (Car API 8), so this keeps a "one row" section to one row.
+ */
+internal fun CarContext.tilesPerRow(): Int =
+    runCatching { resources.configuration.screenWidthDp }.getOrDefault(0)
+        .let { if (it <= 0) 4 else it / 190 }
+        .coerceIn(2, 6)
+
 internal fun CarContext.carIcon(resId: Int): CarIcon =
     CarIcon.Builder(IconCompat.createWithResource(this, resId)).build()
 
@@ -64,7 +73,7 @@ internal fun CarContext.shortcutTile(title: String, icon: Int, onClick: () -> Un
 internal fun gridSection(
     title: String,
     items: List<GridItem>,
-    size: Int = GridSection.ITEM_SIZE_MEDIUM,
+    size: Int = GridSection.ITEM_SIZE_LARGE,
 ): GridSection =
     GridSection.Builder()
         .setTitle(title)

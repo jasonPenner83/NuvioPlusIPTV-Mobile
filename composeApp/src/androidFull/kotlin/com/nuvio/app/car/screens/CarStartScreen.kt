@@ -165,7 +165,9 @@ class CarStartScreen(
                 placeholder = R.drawable.car_ic_tv,
             ) { playChannel(channel) }
         }
-        resume.take((per - resumeTiles.size).coerceAtLeast(0)).forEach { entry ->
+        // One row only: sections can't scroll sideways, so extra tiles would wrap.
+        val oneRow = minOf(per, carContext.tilesPerRow())
+        resume.take((oneRow - resumeTiles.size).coerceAtLeast(0)).forEach { entry ->
             resumeTiles += carContext.posterTile(
                 title = entry.title,
                 text = entry.episodeLabel()?.substringBefore(" · ") ?: entry.timeLeft(),
