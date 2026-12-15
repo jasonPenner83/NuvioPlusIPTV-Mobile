@@ -64,6 +64,22 @@ class CarVideoSettingsScreen(
                     .setOnClickListener { screenManager.push(CarSoundSyncScreen(carContext)) }
                     .build(),
             )
+            .addItem(
+                Row.Builder()
+                    .setTitle("Home layout")
+                    .addText(
+                        when {
+                            !carContext.supportsGrid() -> "List (this car doesn't support the grid)"
+                            CarVideoSettings.gridHome -> "Grid. Tap for the list"
+                            else -> "List. Tap for the grid"
+                        },
+                    )
+                    .setOnClickListener {
+                        CarVideoSettings.setGridHome(carContext, !CarVideoSettings.gridHome)
+                        invalidate()
+                    }
+                    .build(),
+            )
         return ListTemplate.Builder()
             .setTitle("Picture and sound")
             .setHeaderAction(Action.BACK)

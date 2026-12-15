@@ -63,6 +63,7 @@ private fun CarScreenSection(isTablet: Boolean) {
     var quality by remember { mutableStateOf(CarVideoSettings.maxQuality) }
     var delay by remember { mutableIntStateOf(CarVideoSettings.audioDelayMs) }
     var autoNext by remember { mutableStateOf(CarVideoSettings.autoPlayNext) }
+    var gridHome by remember { mutableStateOf(CarVideoSettings.gridHome) }
 
     SettingsSection(title = "On the car screen", isTablet = isTablet) {
         SettingsGroup(isTablet = isTablet) {
@@ -109,6 +110,17 @@ private fun CarScreenSection(isTablet: Boolean) {
                 onCheckedChange = {
                     CarVideoSettings.setAutoPlayNext(context, it)
                     autoNext = it
+                },
+            )
+            SettingsGroupDivider(isTablet = isTablet)
+            SettingsSwitchRow(
+                title = "Poster grid home",
+                description = "Show the car's home page as a grid: Continue watching, shortcuts, then your home rows. Off shows a plain list. Cars older than Android Auto Car API 8 always get the list.",
+                checked = gridHome,
+                isTablet = isTablet,
+                onCheckedChange = {
+                    CarVideoSettings.setGridHome(context, it)
+                    gridHome = it
                 },
             )
             SettingsGroupDivider(isTablet = isTablet)
