@@ -3,7 +3,10 @@ package com.nuvio.app.car.screens
 import androidx.car.app.CarContext
 import androidx.car.app.constraints.ConstraintManager
 import androidx.car.app.model.Action
+import androidx.annotation.OptIn
+import androidx.car.app.annotations.ExperimentalCarApi
 import androidx.car.app.model.CarIcon
+import androidx.car.app.model.CarProgressBar
 import androidx.car.app.model.GridItem
 import androidx.car.app.model.GridSection
 import androidx.car.app.model.Header
@@ -22,8 +25,14 @@ import com.nuvio.app.features.library.LibraryRepository
 import com.nuvio.app.features.library.LibrarySection
 import kotlinx.coroutines.launch
 
+/** Level agreed between this app and Android Auto on the phone (0 if unknown). */
+internal fun CarContext.apiLevel(): Int = runCatching { carAppApiLevel }.getOrDefault(0)
+
 /** Poster grids need SectionedItemTemplate, which hosts offer from Car API level 8. */
-internal fun CarContext.supportsGrid(): Boolean = runCatching { carAppApiLevel >= 8 }.getOrDefault(false)
+internal fun CarContext.supportsGrid(): Boolean = apiLevel() >= 8
+
+/** Level 9 adds tile progress bars and trimming a grid's incomplete last row. */
+internal fun CarContext.supportsLevel9(): Boolean = apiLevel() >= 9
 
 /** Grid home is on when the host supports it and the driver hasn't switched it off. */
 internal fun CarContext.useGridHome(): Boolean = CarVideoSettings.gridHome && supportsGrid()
@@ -47,17 +56,27 @@ internal fun CarContext.tilesPerRow(): Int =
 internal fun CarContext.carIcon(resId: Int): CarIcon =
     CarIcon.Builder(IconCompat.createWithResource(this, resId)).build()
 
-/** One poster tile; shows a film icon until the poster has loaded. */
+/**
+ * One poster tile; shows a film icon until the poster has loaded. [progress] (0..1) draws a
+ * watch-progress bar on level 9 hosts, in place of the text line.
+ */
+@OptIn(markerClass = [ExperimentalCarApi::class])
 internal fun CarContext.posterTile(
     title: String,
     text: String?,
     art: String?,
     placeholder: Int = R.drawable.car_ic_movie,
+    progress: Float? = null,
     onClick: () -> Unit,
 ): GridItem =
     GridItem.Builder()
         .setTitle(title.ifBlank { "Untitled" }.carLine(40))
         .apply { text?.takeIf { it.isNotBlank() }?.let { setText(it.carLine(40)) } }
+        .apply {
+            if (progress != null && supportsLevel9()) {
+                setProgressBar(CarProgressBar.Builder(progress.coerceIn(0f, 1f)).build())
+            }
+        }
         .setImage(CarImages.cached(art) ?: carIcon(placeholder))
         .setOnClickListener(onClick)
         .build()
@@ -70,15 +89,23 @@ internal fun CarContext.shortcutTile(title: String, icon: Int, onClick: () -> Un
         .setOnClickListener(onClick)
         .build()
 
-internal fun gridSection(
+/** [trimLastRow] drops a part-filled last row on level 9 hosts (ignored below that). */
+@OptIn(markerClass = [ExperimentalCarApi::class])
+internal fun CarContext.gridSection(
     title: String,
     items: List<GridItem>,
     size: Int = GridSection.ITEM_SIZE_LARGE,
+    trimLastRow: Boolean = false,
 ): GridSection =
     GridSection.Builder()
         .setTitle(title)
         .setItemSize(size)
         .setItems(items)
+        .apply {
+            if (trimLastRow && supportsLevel9()) {
+                setIncompleteLastRowStrategy(GridSection.INCOMPLETE_LAST_ROW_TRUNCATE)
+            }
+        }
         .build()
 
 internal fun gridHeader(title: String, vararg end: Action): Header =
@@ -146,7 +173,7 @@ class CarLibraryScreen(
             val per = carContext.gridLimit()
             current.forEach { section ->
                 builder.addSection(
-                    gridSection(
+                    carContext.gridSection(
                         section.displayTitle,
                         section.items.take(per).map { item ->
                             carContext.posterTile(item.name, item.releaseInfo, item.poster) { open(item) }

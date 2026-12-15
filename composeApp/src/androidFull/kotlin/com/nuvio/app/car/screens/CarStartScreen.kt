@@ -165,16 +165,21 @@ class CarStartScreen(
                 placeholder = R.drawable.car_ic_tv,
             ) { playChannel(channel) }
         }
-        // One row only: sections can't scroll sideways, so extra tiles would wrap.
-        val oneRow = minOf(per, carContext.tilesPerRow())
+        // One row only: sections can't scroll sideways, so extra tiles would wrap. Level 9 hosts
+        // trim a part-filled last row, so 5 tiles leave exactly one row on 3 to 5 columns;
+        // below that the column count is a guess from the screen width.
+        val oneRow = minOf(per, if (carContext.supportsLevel9()) 5 else carContext.tilesPerRow())
         resume.take((oneRow - resumeTiles.size).coerceAtLeast(0)).forEach { entry ->
             resumeTiles += carContext.posterTile(
                 title = entry.title,
                 text = entry.episodeLabel()?.substringBefore(" · ") ?: entry.timeLeft(),
                 art = entry.carArt(),
+                progress = entry.progressFraction(),
             ) { openEntry(entry) }
         }
-        if (resumeTiles.isNotEmpty()) builder.addSection(gridSection("Continue watching", resumeTiles))
+        if (resumeTiles.isNotEmpty()) {
+            builder.addSection(carContext.gridSection("Continue watching", resumeTiles, trimLastRow = true))
+        }
 
         val shortcuts = buildList {
             add(carContext.shortcutTile("Live TV", R.drawable.car_ic_tv) { screenManager.push(CarTvScreen(carContext, player)) })
@@ -186,7 +191,7 @@ class CarStartScreen(
             add(carContext.shortcutTile("Search", R.drawable.car_ic_search) { screenManager.push(CarSearchScreen(carContext, player)) })
             add(carContext.shortcutTile("Settings", R.drawable.car_ic_settings) { screenManager.push(CarSettingsScreen(carContext, player)) })
         }
-        builder.addSection(gridSection("Go to", shortcuts, GridSection.ITEM_SIZE_SMALL))
+        builder.addSection(carContext.gridSection("Go to", shortcuts, GridSection.ITEM_SIZE_SMALL))
 
         homeRows.forEach { row ->
             val tiles = row.items.take(per).map { item ->
@@ -194,7 +199,7 @@ class CarStartScreen(
                     openMeta(screenManager, carContext, player, item)
                 }
             }
-            builder.addSection(gridSection(row.title.ifBlank { row.addonName }.carLine(50), tiles))
+            builder.addSection(carContext.gridSection(row.title.ifBlank { row.addonName }.carLine(50), tiles))
         }
         return builder.build()
     }
@@ -311,5 +316,8 @@ private fun WatchProgressEntry.timeLeft(): String? {
     val minutes = (left / 60_000L).coerceAtLeast(1L)
     return "$minutes min left"
 }
+
+private fun WatchProgressEntry.progressFraction(): Float? =
+    if (durationMs > 0L) (lastPositionMs.toFloat() / durationMs).coerceIn(0f, 1f) else null
 
 private fun WatchProgressEntry.carArt(): String? = poster ?: episodeThumbnail

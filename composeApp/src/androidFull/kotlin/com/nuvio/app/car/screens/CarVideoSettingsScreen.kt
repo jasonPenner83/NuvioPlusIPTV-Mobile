@@ -74,6 +74,7 @@ class CarVideoSettingsScreen(
                             else -> "List. Tap for the grid"
                         },
                     )
+                    .addText("Car API level ${carContext.apiLevel()}")
                     .setOnClickListener {
                         CarVideoSettings.setGridHome(carContext, !CarVideoSettings.gridHome)
                         invalidate()
