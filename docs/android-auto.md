@@ -23,9 +23,15 @@ while the car is stopped (see "Video while driving").
 
 ## Car screens
 
-Nuvio Auto opens on a landing page: the last Live TV channel, Continue watching (the same list
-as the phone's home, resumed at the saved spot), then Live TV, Collections and Browse. Back goes
-to the video screen, whose *Home* button opens the landing page again.
+Nuvio Auto opens on a landing page. On cars that report Car API level 8 or newer it is a poster
+grid (SectionedItemTemplate, car-app 1.8): Continue watching first (the last Live TV channel, then
+the same list as the phone's home, resumed at the saved spot), then a row of shortcuts (Live TV,
+Library, Collections, Browse, Search, Settings), then the phone home's catalog rows (up to 8,
+each as wide as the host's grid limit). Older cars, or with *Poster grid home* switched off (phone
+Settings > Android Auto, or car Settings > Picture and quality > Home layout), get the list
+version. Back goes to the video screen, whose *Home* button opens the landing page again.
+
+Library shows the phone's Library sections (saved titles, or Trakt/Simkl/MDBList lists).
 
 Video → Browse → catalog → episodes (series only) → streams. Search replaces the Browse and
 catalog steps. Collections (from the landing page or the top of Browse) lists each collection's
