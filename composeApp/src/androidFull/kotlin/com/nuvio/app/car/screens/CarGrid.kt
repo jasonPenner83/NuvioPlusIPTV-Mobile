@@ -68,18 +68,22 @@ internal fun CarContext.posterTile(
     placeholder: Int = R.drawable.car_ic_movie,
     progress: Float? = null,
     onClick: () -> Unit,
-): GridItem =
-    GridItem.Builder()
+): GridItem {
+    // A tile takes a text line or a progress bar, never both (car-app 1.9 throws on both).
+    val showBar = progress != null && supportsLevel9()
+    return GridItem.Builder()
         .setTitle(title.ifBlank { "Untitled" }.carLine(40))
-        .apply { text?.takeIf { it.isNotBlank() }?.let { setText(it.carLine(40)) } }
         .apply {
-            if (progress != null && supportsLevel9()) {
-                setProgressBar(CarProgressBar.Builder(progress.coerceIn(0f, 1f)).build())
+            if (showBar) {
+                setProgressBar(CarProgressBar.Builder(progress!!.coerceIn(0f, 1f)).build())
+            } else {
+                text?.takeIf { it.isNotBlank() }?.let { setText(it.carLine(40)) }
             }
         }
         .setImage(CarImages.cached(art) ?: carIcon(placeholder))
         .setOnClickListener(onClick)
         .build()
+}
 
 /** A shortcut tile (Live TV, Library ...). */
 internal fun CarContext.shortcutTile(title: String, icon: Int, onClick: () -> Unit): GridItem =
