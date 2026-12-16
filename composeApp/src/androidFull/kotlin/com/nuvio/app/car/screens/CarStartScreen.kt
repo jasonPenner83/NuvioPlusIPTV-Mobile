@@ -165,10 +165,9 @@ class CarStartScreen(
                 placeholder = R.drawable.car_ic_tv,
             ) { playChannel(channel) }
         }
-        // One row only: sections can't scroll sideways, so extra tiles would wrap. Level 9 hosts
-        // trim a part-filled last row, so 5 tiles leave exactly one row on 3 to 5 columns;
-        // below that the column count is a guess from the screen width.
-        val oneRow = minOf(per, if (carContext.supportsLevel9()) 5 else carContext.tilesPerRow())
+        // One row only: sections can't scroll sideways, so extra tiles would wrap. The column
+        // count is a guess from the screen width.
+        val oneRow = minOf(per, carContext.tilesPerRow())
         resume.take((oneRow - resumeTiles.size).coerceAtLeast(0)).forEach { entry ->
             resumeTiles += carContext.posterTile(
                 title = entry.title,

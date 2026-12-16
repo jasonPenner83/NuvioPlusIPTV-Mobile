@@ -93,7 +93,7 @@ internal fun CarContext.shortcutTile(title: String, icon: Int, onClick: () -> Un
         .setOnClickListener(onClick)
         .build()
 
-/** [trimLastRow] drops a part-filled last row on level 9 hosts (ignored below that). */
+/** [trimLastRow] is for the level 9 row trim, waiting on a usable car-app 1.9. */
 @OptIn(markerClass = [ExperimentalCarApi::class])
 internal fun CarContext.gridSection(
     title: String,
@@ -105,11 +105,9 @@ internal fun CarContext.gridSection(
         .setTitle(title)
         .setItemSize(size)
         .setItems(items)
-        .apply {
-            if (trimLastRow && supportsLevel9()) {
-                setIncompleteLastRowStrategy(GridSection.INCOMPLETE_LAST_ROW_TRUNCATE)
-            }
-        }
+        // car-app 1.8 has no setIncompleteLastRowStrategy; the 1.9 alpha that does produces an
+        // APK Android won't install (blank android:process on CarAppMetadataHolderService).
+        // Restore the trim once 1.9 ships a fixed release.
         .build()
 
 internal fun gridHeader(title: String, vararg end: Action): Header =
