@@ -71,7 +71,7 @@ lists Nuvio this way too, as a second launcher entry called **Nuvio Full Screen*
 - It's the normal phone app (same home, player, Live TV, settings), with touch, drawn at the car
   screen's size. No Shizuku or mirroring app is involved.
 - Manifest only: `android.intent.category.CAR_LAUNCHER` on `MainActivity`, and
-  `android:appCategory="video"` on the application (both in `androidApp/src/full`).
+  `android:appCategory="game"` on the application (both in `androidApp/src/full`).
   `density` is added to `MainActivity`'s `configChanges` so moving between the phone and car
   screens doesn't restart playback.
 - Needs Android 15 or newer on the phone and an Android Auto version that supports parked apps
@@ -79,9 +79,9 @@ lists Nuvio this way too, as a second launcher entry called **Nuvio Full Screen*
   above; Unknown sources must stay on.
 - When the car moves, Android Auto covers the app itself. Nuvio Auto's own driving cover and
   aa-proxy-rs's `video_in_motion` don't apply to this mode.
-- Google documents only games as a parked category for Android Auto. YouTube (and patched YouTube
-  builds) show up with `appCategory="video"`, so that's what Nuvio uses. If Nuvio Full Screen
-  doesn't appear in the launcher, `game` is the fallback to try.
+- Google documents only games as a parked category for Android Auto. YouTube uses
+  `appCategory="video"`, but a Nuvio build with `video` wasn't listed by Android Auto, so Nuvio
+  uses `game`. Side effect: the phone may treat Nuvio as a game (Game Dashboard, game mode).
 
 ## Sending videos from a phone
 
