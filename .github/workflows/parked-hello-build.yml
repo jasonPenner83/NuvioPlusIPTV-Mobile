@@ -1,0 +1,54 @@
+# Parked Hello: tiny Android Auto parked-app test (parked-hello/). Builds three APKs that differ
+# only in android:appCategory and publishes them to the "parked-hello-latest" pre-release.
+name: Parked Hello Build
+
+on:
+  push:
+    paths: ["parked-hello/**", ".github/workflows/parked-hello-build.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: parked-hello-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Build APKs
+        run: |
+          chmod +x gradlew
+          ./gradlew -p parked-hello :app:assembleDebug --stacktrace
+
+      - name: Collect APKs
+        run: |
+          mkdir -p out
+          for f in video game plain; do
+            cp parked-hello/app/build/outputs/apk/$f/debug/*.apk out/parked-$f.apk
+          done
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parked-hello
+          path: out/*.apk
+
+      - name: Publish to the parked-hello-latest pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view parked-hello-latest >/dev/null 2>&1 || \
+            gh release create parked-hello-latest --prerelease --title "Parked Hello (Android Auto parked-app test)" --notes "Parked Hello test APKs." --target "$GITHUB_SHA"
+          gh release upload parked-hello-latest out/*.apk --clobber
+          gh release edit parked-hello-latest --notes "Parked Hello test APKs (${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}). Install all three with KingInstaller + Shizuku, then look for Parked Video / Parked Game / Parked Plain in Android Auto."
