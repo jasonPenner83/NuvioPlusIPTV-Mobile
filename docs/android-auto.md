@@ -61,6 +61,28 @@ On a head unit that blocks video while driving or blocks taps, use a proxy such 
 with its MITM options (for example `video_in_motion` and `remove_tap_restriction`). Ford Sync 3
 also needs `legacy = true`.
 
+## Nuvio Full Screen (the whole phone app, parked)
+
+Android Auto 18.3 added *parked apps*: a regular phone app runs on the car screen, full screen with
+no taskbar, while the car is parked. That's how YouTube now shows on the car. The `full` build
+lists Nuvio this way too, as a second launcher entry called **Nuvio Full Screen**, next to
+**Nuvio Auto**.
+
+- It's the normal phone app (same home, player, Live TV, settings), with touch, drawn at the car
+  screen's size. No Shizuku or mirroring app is involved.
+- Manifest only: `android.intent.category.CAR_LAUNCHER` on `MainActivity`, and
+  `android:appCategory="video"` on the application (both in `androidApp/src/full`).
+  `density` is added to `MainActivity`'s `configChanges` so moving between the phone and car
+  screens doesn't restart playback.
+- Needs Android 15 or newer on the phone and an Android Auto version that supports parked apps
+  (if YouTube shows full screen on the car, it does). Install with KingInstaller + Shizuku as
+  above; Unknown sources must stay on.
+- When the car moves, Android Auto covers the app itself. Nuvio Auto's own driving cover and
+  aa-proxy-rs's `video_in_motion` don't apply to this mode.
+- Google documents only games as a parked category for Android Auto. YouTube (and patched YouTube
+  builds) show up with `appCategory="video"`, so that's what Nuvio uses. If Nuvio Full Screen
+  doesn't appear in the launcher, `game` is the fallback to try.
+
 ## Sending videos from a phone
 
 A real Google Cast target isn't possible: only Google-certified Chromecast and Android TV
