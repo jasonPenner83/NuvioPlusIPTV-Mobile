@@ -12,11 +12,10 @@
     <!-- Car speed, so video is covered while driving. -->
     <uses-permission android:name="com.google.android.gms.permission.CAR_SPEED" />
 
-    <!-- appCategory lets Android Auto (phone on Android 15+) list the full phone app as a parked
-         app. "video" built fine but Android Auto didn't list it (2026-12-18), so this uses
-         "game", the only parked category Google documents for Android Auto. -->
+    <!-- appCategory="video" + CAR_LAUNCHER lists the phone app as an Android Auto parked app
+         (Parked Hello test proved "video" works when sideloaded, 2026-12-18). -->
     <application
-        android:appCategory="game"
+        android:appCategory="video"
         tools:targetApi="26">
         <meta-data
             android:name="com.google.android.gms.car.application"
@@ -49,15 +48,73 @@
         </service>
 
         <!-- Nuvio Full Screen: the whole phone app on the car screen, the same way Android Auto
-             now runs YouTube. CAR_LAUNCHER lists the activity in the Android Auto launcher; Android
-             Auto shows it full screen (no taskbar) while parked and covers it once the car moves.
-             density joins configChanges so moving between the phone and car screens doesn't
-             restart the activity (and the video). -->
+             runs YouTube while parked. Android Auto only listed it once CAR_LAUNCHER sat on the
+             activity that also has the phone LAUNCHER filter (the app-icon activities), as in
+             the Parked Hello test; on MainActivity alone it was ignored. density joins
+             configChanges so moving between the phone and car screens doesn't restart video. -->
         <activity
             android:name="com.nuvio.app.MainActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density"
+            tools:replace="android:configChanges" />
+        <activity
+            android:name="com.nuvio.app.launcher.AppIconDefault"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density"
             tools:replace="android:configChanges">
-            <intent-filter android:label="Nuvio Full Screen">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.CAR_LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name="com.nuvio.app.launcher.AppIconArcticBlue"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density"
+            tools:replace="android:configChanges">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.CAR_LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name="com.nuvio.app.launcher.AppIconEmerald"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density"
+            tools:replace="android:configChanges">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.CAR_LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name="com.nuvio.app.launcher.AppIconRoseGold"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density"
+            tools:replace="android:configChanges">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.CAR_LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name="com.nuvio.app.launcher.AppIconCopper"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density"
+            tools:replace="android:configChanges">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.CAR_LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name="com.nuvio.app.launcher.AppIconGraphite"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density"
+            tools:replace="android:configChanges">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.CAR_LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name="com.nuvio.app.launcher.AppIconGold"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density"
+            tools:replace="android:configChanges">
+            <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.CAR_LAUNCHER" />
             </intent-filter>
