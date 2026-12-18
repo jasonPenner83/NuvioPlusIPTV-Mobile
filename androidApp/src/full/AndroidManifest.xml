@@ -12,10 +12,11 @@
     <!-- Car speed, so video is covered while driving. -->
     <uses-permission android:name="com.google.android.gms.permission.CAR_SPEED" />
 
-    <!-- appCategory="video" marks Nuvio as a video app, which Android Auto (18.3+, phone on
-         Android 15+) needs before it lists the full phone app as a parked app. -->
+    <!-- appCategory lets Android Auto (phone on Android 15+) list the full phone app as a parked
+         app. "video" built fine but Android Auto didn't list it (2026-12-18), so this uses
+         "game", the only parked category Google documents for Android Auto. -->
     <application
-        android:appCategory="video"
+        android:appCategory="game"
         tools:targetApi="26">
         <meta-data
             android:name="com.google.android.gms.car.application"
