@@ -1,6 +1,6 @@
 """Turn a decoded (apktool) AndroidManifest.xml into an Android Auto parked app.
 
-Adds android:appCategory="video" to <application> and, on every activity (or alias) that has a
+Removes the com.google.android.gms.car.application meta-data, adds android:appCategory="video" to <application> and, on every activity (or alias) that has a
 MAIN + LAUNCHER filter, a second MAIN + CAR_LAUNCHER filter. Same setup as the Parked Video test
 app that Android Auto listed on the truck.
 
@@ -41,6 +41,15 @@ def main(path):
                 ET.SubElement(f, "action", {q("name"): "android.intent.action.MAIN"})
                 ET.SubElement(f, "category", {q("name"): "android.intent.category.CAR_LAUNCHER"})
                 patched.append(act.get(q("name")))
+
+    # Drop the "this is an Android Auto car app" declaration (VLC's audio-only car entry). Parked
+    # Video had none, and both apps that kept one (VLC, Nuvio) weren't listed as parked apps.
+    removed = []
+    for md in list(app.findall("meta-data")):
+        if md.get(q("name")) == "com.google.android.gms.car.application":
+            app.remove(md)
+            removed.append(md.get(q("resource")))
+    print("removed car meta-data:", removed or "none")
 
     if not patched:
         sys.exit("no MAIN/LAUNCHER activity found")
