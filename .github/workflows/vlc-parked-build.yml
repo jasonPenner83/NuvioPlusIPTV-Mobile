@@ -1,0 +1,87 @@
+# VLC Parked: downloads the official VLC for Android APK (arm64), adds the Android Auto parked-app
+# manifest entries (parked-hello/vlc/patch_manifest.py), re-signs it with the committed debug key
+# and publishes it to the "vlc-parked-latest" pre-release.
+name: VLC Parked Build
+
+on:
+  push:
+    paths: ["parked-hello/vlc/**", ".github/workflows/vlc-parked-build.yml"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "VLC for Android version (blank = latest)"
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Download VLC
+        id: vlc
+        run: |
+          set -euo pipefail
+          base=https://get.videolan.org/vlc-android
+          ver="${{ github.event.inputs.version }}"
+          if [ -z "$ver" ]; then
+            ver=$(curl -fsSL "$base/" | grep -oE 'href="[0-9]+(\.[0-9]+)+/"' | grep -oE '[0-9]+(\.[0-9]+)+' | sort -V | tail -n 1)
+          fi
+          echo "version=$ver"
+          apk=$(curl -fsSL "$base/$ver/" | grep -oE 'href="[^"]*arm64-v8a\.apk"' | head -n 1 | sed -E 's/href="([^"]*)"/\1/')
+          echo "apk=$apk"
+          test -n "$apk"
+          curl -fSL -o vlc.apk "$base/$ver/$apk"
+          ls -la vlc.apk
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+
+      - name: Get apktool
+        run: |
+          set -euo pipefail
+          url=$(curl -fsSL -H "Authorization: Bearer ${{ github.token }}" https://api.github.com/repos/iBotPeaches/Apktool/releases/latest | grep -oE 'https://[^"]*apktool_[0-9.]+\.jar' | head -n 1)
+          echo "$url"
+          curl -fSL -o apktool.jar "$url"
+
+      - name: Decode, patch, rebuild
+        run: |
+          set -euo pipefail
+          java -jar apktool.jar d -f -s -o vlc-src vlc.apk
+          python3 parked-hello/vlc/patch_manifest.py vlc-src/AndroidManifest.xml
+          grep -n "appCategory\|CAR_LAUNCHER" vlc-src/AndroidManifest.xml
+          java -jar apktool.jar b -o vlc-unsigned.apk vlc-src
+
+      - name: Align and sign with the committed key
+        run: |
+          set -euo pipefail
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          "$bt/zipalign" -f -p 4 vlc-unsigned.apk vlc-aligned.apk
+          mkdir -p out
+          "$bt/apksigner" sign --ks ci/nuvio-auto/debug.keystore --ks-pass pass:android \
+            --ks-key-alias androiddebugkey --key-pass pass:android \
+            --out out/vlc-parked.apk vlc-aligned.apk
+          "$bt/apksigner" verify out/vlc-parked.apk
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vlc-parked
+          path: out/vlc-parked.apk
+
+      - name: Publish to the vlc-parked-latest pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ steps.vlc.outputs.version }}
+        run: |
+          gh release view vlc-parked-latest >/dev/null 2>&1 || \
+            gh release create vlc-parked-latest --prerelease --title "VLC Parked (Android Auto parked-app test)" --notes "VLC patched as an Android Auto parked app." --target "$GITHUB_SHA"
+          gh release upload vlc-parked-latest out/vlc-parked.apk --clobber
+          gh release edit vlc-parked-latest --notes "Official VLC for Android $VER (arm64) with Android Auto parked-app entries (appCategory=video + CAR_LAUNCHER), re-signed with this repo's debug key. Uninstall the Play Store VLC first, then install with KingInstaller + Shizuku."
