@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
@@ -11,7 +12,11 @@
     <!-- Car speed, so video is covered while driving. -->
     <uses-permission android:name="com.google.android.gms.permission.CAR_SPEED" />
 
-    <application>
+    <!-- appCategory="video" marks Nuvio as a video app, which Android Auto (18.3+, phone on
+         Android 15+) needs before it lists the full phone app as a parked app. -->
+    <application
+        android:appCategory="video"
+        tools:targetApi="26">
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
@@ -41,6 +46,21 @@
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
+
+        <!-- Nuvio Full Screen: the whole phone app on the car screen, the same way Android Auto
+             now runs YouTube. CAR_LAUNCHER lists the activity in the Android Auto launcher; Android
+             Auto shows it full screen (no taskbar) while parked and covers it once the car moves.
+             density joins configChanges so moving between the phone and car screens doesn't
+             restart the activity (and the video). -->
+        <activity
+            android:name="com.nuvio.app.MainActivity"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density"
+            tools:replace="android:configChanges">
+            <intent-filter android:label="Nuvio Full Screen">
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.CAR_LAUNCHER" />
+            </intent-filter>
+        </activity>
 
         <!-- "Play on car": share a YouTube or video link from any app to the car screen. -->
         <activity
