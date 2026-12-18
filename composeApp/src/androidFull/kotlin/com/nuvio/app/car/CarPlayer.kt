@@ -15,7 +15,11 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MergingMediaSource
 import co.touchlab.kermit.Logger
+import com.nuvio.app.car.media.CarMediaHub
 import com.nuvio.app.features.player.PlayerPlaybackNetworking
+import com.nuvio.app.features.player.PlayerPlaybackSnapshot
+import com.nuvio.app.features.watchprogress.WatchProgressPlaybackSession
+import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -38,6 +42,8 @@ data class CarPlaybackState(
     val durationMs: Long = 0L,
     val error: String? = null,
     val isLive: Boolean = false,
+    /** Played to the end. */
+    val isEnded: Boolean = false,
 )
 
 /**
@@ -97,6 +103,16 @@ class CarPlayer(private val context: Context) {
     private var currentUrl: String? = null
     private var currentAudioUrl: String? = null
     private var currentHeaders: Map<String, String> = emptyMap()
+    // What the app's Continue watching should remember for this video (null for live TV).
+    private var progressSession: WatchProgressPlaybackSession? = null
+    private var currentArtwork: String? = null
+    private var currentBingeGroup: String? = null
+
+    /** What is playing, for Continue watching and "play next episode" (null for live TV). */
+    val progressInfo: WatchProgressPlaybackSession? get() = progressSession
+
+    /** The stream's binge group, so the next episode can pick a matching stream. */
+    val bingeGroup: String? get() = currentBingeGroup
 
     fun play(
         url: String,
@@ -105,8 +121,14 @@ class CarPlayer(private val context: Context) {
         subtitle: String?,
         startPositionMs: Long = 0L,
         audioUrl: String? = null,
+        progress: WatchProgressPlaybackSession? = null,
+        artworkUrl: String? = null,
+        bingeGroup: String? = null,
     ) {
         releasePlayer()
+        progressSession = progress
+        currentArtwork = artworkUrl
+        currentBingeGroup = bingeGroup
         currentUrl = url
         currentAudioUrl = audioUrl
         currentHeaders = headers
@@ -143,12 +165,12 @@ class CarPlayer(private val context: Context) {
         applyLetterbox(exo)
         surface?.let(exo::setVideoSurface)
         if (audioUrl.isNullOrBlank()) {
-            exo.setMediaItem(MediaItem.fromUri(url), startPositionMs)
+            exo.setMediaItem(CarMediaHub.mediaItem(url, title, subtitle, artworkUrl), startPositionMs)
         } else {
             // Separate video and audio tracks (e.g. YouTube adaptive formats).
             exo.setMediaSource(
                 MergingMediaSource(
-                    mediaSourceFactory.createMediaSource(MediaItem.fromUri(url)),
+                    mediaSourceFactory.createMediaSource(CarMediaHub.mediaItem(url, title, subtitle, artworkUrl)),
                     mediaSourceFactory.createMediaSource(MediaItem.fromUri(audioUrl)),
                 ),
                 startPositionMs,
@@ -157,6 +179,8 @@ class CarPlayer(private val context: Context) {
         exo.playWhenReady = true
         exo.prepare()
         player = exo
+        // Let Android Auto know what's playing (taskbar card, steering-wheel buttons).
+        CarMediaHub.attach(context, exo)
         firstFrameRendered = false
         startFrameWatchdog()
         startTicker()
@@ -286,14 +310,16 @@ class CarPlayer(private val context: Context) {
         val url = currentUrl ?: return
         val snapshot = _state.value
         val position = player?.currentPosition ?: 0L
-        play(url, currentHeaders, snapshot.title.orEmpty(), snapshot.subtitle, position, currentAudioUrl)
+        play(url, currentHeaders, snapshot.title.orEmpty(), snapshot.subtitle, position, currentAudioUrl, progressSession, currentArtwork, currentBingeGroup)
     }
 
     private fun releasePlayer() {
+        saveProgress()
         frameWatchdog?.cancel()
         ticker?.cancel()
         ticker = null
         player?.let { exo ->
+            CarMediaHub.detach(exo)
             exo.removeListener(listener)
             exo.clearVideoSurface()
             exo.release()
@@ -304,11 +330,37 @@ class CarPlayer(private val context: Context) {
     private fun startTicker() {
         ticker?.cancel()
         ticker = scope.launch {
+            var ticks = 0
             while (isActive) {
                 publish()
+                if (++ticks % PROGRESS_SAVE_TICKS == 0 && player?.isPlaying == true) saveProgress()
                 delay(1_000)
             }
         }
+    }
+
+    /** Saves the position to the app's watch progress, so Continue watching picks it up. */
+    private fun saveProgress() {
+        val session = progressSession ?: return
+        val exo = player ?: return
+        val duration = exo.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: return
+        if (exo.isCurrentMediaItemLive) return
+        val position = exo.currentPosition.coerceAtLeast(0L)
+        if (position < MIN_PROGRESS_MS) return
+        runCatching {
+            WatchProgressRepository.upsertPlaybackProgress(
+                session = session,
+                snapshot = PlayerPlaybackSnapshot(
+                    isLoading = false,
+                    isOpening = false,
+                    isPlaying = exo.isPlaying,
+                    isEnded = exo.playbackState == Player.STATE_ENDED,
+                    durationMs = duration,
+                    positionMs = position,
+                    isSeekable = true,
+                ),
+            )
+        }.onFailure { log.w(it) { "Couldn't save watch progress" } }
     }
 
     private fun publish() {
@@ -321,10 +373,14 @@ class CarPlayer(private val context: Context) {
             positionMs = exo.currentPosition.coerceAtLeast(0L),
             durationMs = duration,
             isLive = exo.isCurrentMediaItemLive,
+            isEnded = exo.playbackState == Player.STATE_ENDED,
             error = if (exo.playerError == null) null else _state.value.error,
         )
     }
 }
+
+private const val PROGRESS_SAVE_TICKS = 15
+private const val MIN_PROGRESS_MS = 10_000L
 
 internal fun formatCarTime(ms: Long): String {
     val totalSeconds = (ms / 1000).coerceAtLeast(0)

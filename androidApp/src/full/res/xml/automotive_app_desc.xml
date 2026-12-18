@@ -2,4 +2,6 @@
 <!-- Nuvio Auto: tells Android Auto this app has a car template UI. -->
 <automotiveApp>
     <uses name="template" />
+    <!-- Media: the now-playing card in the taskbar and an audio-only Live TV entry. -->
+    <uses name="media" />
 </automotiveApp>

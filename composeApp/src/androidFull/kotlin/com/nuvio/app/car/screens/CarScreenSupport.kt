@@ -52,6 +52,17 @@ abstract class NuvioCarScreen(carContext: CarContext) : Screen(carContext) {
         }
     }
 
+    /** Re-reads the template whenever this screen comes back on top (e.g. after a sub-menu). */
+    protected fun refreshOnReturn() {
+        lifecycle.addObserver(object : DefaultLifecycleObserver {
+            private var started = false
+            override fun onStart(owner: LifecycleOwner) {
+                if (started) invalidate()
+                started = true
+            }
+        })
+    }
+
     protected fun listLimit(): Int =
         runCatching {
             carContext.getCarService(ConstraintManager::class.java)
