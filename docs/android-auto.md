@@ -63,25 +63,22 @@ also needs `legacy = true`.
 
 ## Nuvio Full Screen (the whole phone app, parked)
 
-Android Auto 18.3 added *parked apps*: a regular phone app runs on the car screen, full screen with
-no taskbar, while the car is parked. That's how YouTube now shows on the car. The `full` build
-lists Nuvio this way too, as a second launcher entry called **Nuvio Full Screen**, next to
-**Nuvio Auto**.
+Android Auto now runs regular phone apps on the car screen while parked ("parked apps"). That's
+how YouTube shows on the car. The `full` build lists Nuvio this way too, next to **Nuvio Auto**.
 
-- It's the normal phone app (same home, player, Live TV, settings), with touch, drawn at the car
-  screen's size. No Shizuku or mirroring app is involved.
-- Manifest only: `android.intent.category.CAR_LAUNCHER` on `MainActivity`, and
-  `android:appCategory="game"` on the application (both in `androidApp/src/full`).
-  `density` is added to `MainActivity`'s `configChanges` so moving between the phone and car
-  screens doesn't restart playback.
-- Needs Android 15 or newer on the phone and an Android Auto version that supports parked apps
-  (if YouTube shows full screen on the car, it does). Install with KingInstaller + Shizuku as
-  above; Unknown sources must stay on.
-- When the car moves, Android Auto covers the app itself. Nuvio Auto's own driving cover and
-  aa-proxy-rs's `video_in_motion` don't apply to this mode.
-- Google documents only games as a parked category for Android Auto. YouTube uses
-  `appCategory="video"`, but a Nuvio build with `video` wasn't listed by Android Auto, so Nuvio
-  uses `game`. Side effect: the phone may treat Nuvio as a game (Game Dashboard, game mode).
+- It's the normal phone app (home, player, Live TV, settings) with touch, at the car screen's
+  size. No Shizuku or mirroring app.
+- Manifest only (`androidApp/src/full`): `android:appCategory="video"` on the application, and
+  a `MAIN` + `android.intent.category.CAR_LAUNCHER` filter on the app-icon activities
+  (`AppIconDefault` etc., the ones with the phone `LAUNCHER` filter). Putting it on
+  `MainActivity`, which has no `LAUNCHER` filter, wasn't listed. `density` is in
+  `configChanges` so moving between the phone and car screens doesn't restart playback.
+- Needs Android 15+ and Android Auto with parked apps. Install with KingInstaller + Shizuku.
+- When the car moves, Android Auto covers the app itself; Nuvio Auto's driving cover and
+  aa-proxy-rs `video_in_motion` don't apply to this mode.
+- `parked-hello/` is a minimal test app (video / game / no-category flavors, "Parked Hello
+  Build" workflow, `parked-hello-latest` release). The video flavor was listed by Android Auto
+  when sideloaded.
 
 ## Sending videos from a phone
 
