@@ -28,7 +28,9 @@ internal object NuvioAutoUpdater {
     private val log = Logger.withTag("NuvioAutoUpdater")
     private const val RELEASE_API =
         "https://api.github.com/repos/jasonPenner83/NuvioPlusIPTV-Mobile/releases/tags/nuvio-auto-latest"
-    private const val ASSET_NAME = "Nuvio-Auto.apk"
+    /** Nuvio Full Screen (its own install) updates from its own APK in the same release. */
+    @Volatile var isFullScreenBuild = false
+    private val ASSET_NAME get() = if (isFullScreenBuild) "Nuvio-Full-Screen.apk" else "Nuvio-Auto.apk"
     private const val PLAY_STORE = "com.android.vending"
     private const val SHIZUKU_REQUEST = 4711
 

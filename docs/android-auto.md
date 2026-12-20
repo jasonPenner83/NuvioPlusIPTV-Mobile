@@ -80,6 +80,20 @@ how YouTube shows on the car. The `full` build lists Nuvio this way too, next to
   Build" workflow, `parked-hello-latest` release). The video flavor was listed by Android Auto
   when sideloaded.
 
+### Nuvio Full Screen as its own install
+
+Nuvio Debug (which also declares the Nuvio Auto car app) didn't get a full-screen entry, while
+apps with no car-app declaration (Parked Hello, Aircraft Radar) did. So the workflow also builds
+**Nuvio Full Screen** (`-Pnuvio.parked=true`, app id `com.nuvio.livetv.mobile.fullscreen`,
+`Nuvio-Full-Screen.apk` in the nuvio-auto-latest release). It is the same app with
+`androidApp/src/parked/AndroidManifest.xml` removing the car-app meta-data, the CarAppService and
+the media browser service. It has its own data (sign in and add playlists again).
+
+On the car screen (`CarScreenMode`, androidFull) it hides the system bars and covers the app when
+aa-proxy-rs reports the truck above 15 km/h three times in a row (GET 10.0.0.1/speed over the Pi's
+Wi-Fi, `collect_speed = true`); no reading counts as parked, the same rule as Aircraft Radar.
+Sound keeps playing under the cover.
+
 ## Sending videos from a phone
 
 A real Google Cast target isn't possible: only Google-certified Chromecast and Android TV

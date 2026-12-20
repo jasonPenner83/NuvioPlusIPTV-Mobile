@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nuvio Full Screen (-Pnuvio.parked=true): the phone app as an Android Auto parked app, as
+     its own install next to Nuvio Auto. Android Auto skipped the full-screen entry for apps that
+     also declare a car app (Nuvio Debug, patched VLC), while apps without one (Parked Hello,
+     Aircraft Radar) were listed, so this build drops Nuvio Auto's car-app pieces. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            tools:node="remove" />
+        <service
+            android:name="com.nuvio.app.car.NuvioCarAppService"
+            tools:node="remove" />
+        <service
+            android:name="com.nuvio.app.car.media.NuvioCarMediaService"
+            tools:node="remove" />
+    </application>
+</manifest>

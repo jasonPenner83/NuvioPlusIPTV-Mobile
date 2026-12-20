@@ -52,6 +52,9 @@ val releaseAppVersionCode = providers.gradleProperty("nuvio.app.versionCode").or
     ?: error("CURRENT_PROJECT_VERSION is missing or invalid in ${appVersionConfigFile.path}")
 // Test builds (-Pnuvio.app.testBuild=true) install as their own app next to the real one.
 val isTestBuild = providers.gradleProperty("nuvio.app.testBuild").orNull == "true"
+// Nuvio Full Screen (-Pnuvio.parked=true, full debug only): the phone app as an Android Auto
+// parked app, installed next to Nuvio Auto under its own id and without the car-app pieces.
+val isParkedBuild = providers.gradleProperty("nuvio.parked").orNull == "true"
 val requestedTaskNames = gradle.startParameter.taskNames.map { it.substringAfterLast(':') }
 val buildsReleaseApks = requestedTaskNames.any {
     it.startsWith("assemble", ignoreCase = true) && it.endsWith("Release", ignoreCase = true)
@@ -110,6 +113,13 @@ android {
         assets.directories.add("../native/usenet/licenses")
     }
     sourceSets.getByName("main").baselineProfiles.directories.add("src/main/generated/baselineProfiles")
+
+    if (isParkedBuild) {
+        sourceSets.maybeCreate("fullDebug").apply {
+            manifest.srcFile("src/parked/AndroidManifest.xml")
+            res.directories.add("src/parked/res")
+        }
+    }
 
     // The test app's own name ("Nuvio + IPTV Test"); only added for test builds.
     if (isTestBuild) {
@@ -205,7 +215,9 @@ androidComponents {
         }
     }
     onVariants(selector().withBuildType("debug")) { variant ->
-        variant.applicationId.set("com.nuvio.livetv.mobile.debug")
+        variant.applicationId.set(
+            if (isParkedBuild) "com.nuvio.livetv.mobile.fullscreen" else "com.nuvio.livetv.mobile.debug",
+        )
     }
     onVariants(selector().withBuildType("benchmark")) { variant ->
         variant.applicationId.set("com.nuviodebug.com")

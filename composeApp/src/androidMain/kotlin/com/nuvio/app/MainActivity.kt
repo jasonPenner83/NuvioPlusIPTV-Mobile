@@ -106,6 +106,8 @@ open class MainActivity : AppCompatActivity() {
         NuvioAppBootstrap.initialize(applicationContext)
         EpisodeReleaseNotificationPlatform.bindActivity(this)
         handleIncomingAppIntent(intent)
+        // Full build: bars hidden and a driving cover when shown on the Android Auto screen.
+        com.nuvio.app.carscreen.CarScreenMode.attach(this)
 
         setContent {
             com.nuvio.app.features.livetv.record.RecordingOptimizationAwake()

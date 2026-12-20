@@ -19,6 +19,18 @@ concurrency:
 
 jobs:
   build:
+    # Two installs from one source: Nuvio Auto (car templates) and Nuvio Full Screen (the phone
+    # app as an Android Auto parked app, without the car-app pieces).
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: auto
+            extra: ""
+            apk: Nuvio-Auto.apk
+          - app: fullscreen
+            extra: "-Pnuvio.parked=true"
+            apk: Nuvio-Full-Screen.apk
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -60,7 +72,7 @@ jobs:
             -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/ci/nuvio-auto/debug.keystore" \
             -Pandroid.injected.signing.store.password=android \
             -Pandroid.injected.signing.key.alias=androiddebugkey \
-            -Pandroid.injected.signing.key.password=android
+            -Pandroid.injected.signing.key.password=android ${{ matrix.extra }}
 
       - name: Check the APK is signed with the committed key
         run: |
@@ -76,13 +88,13 @@ jobs:
           dir=androidApp/build/outputs/apk/full/debug
           ls -la "$dir"
           apk=$(ls "$dir"/*.apk | head -n 1)
-          mkdir -p out && cp "$apk" out/Nuvio-Auto.apk
+          mkdir -p out && cp "$apk" "out/${{ matrix.apk }}"
           echo "sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Nuvio-Auto-${{ steps.apk.outputs.sha }}
-          path: out/Nuvio-Auto.apk
+          name: ${{ matrix.app }}-${{ steps.apk.outputs.sha }}
+          path: out/${{ matrix.apk }}
 
       - name: Publish to the nuvio-auto-latest pre-release
         if: github.event_name != 'pull_request'
@@ -92,6 +104,7 @@ jobs:
           REF: ${{ github.ref_name }}
         run: |
           gh release view nuvio-auto-latest >/dev/null 2>&1 || \
-            gh release create nuvio-auto-latest --prerelease --title "Nuvio Auto (latest build)" --notes "Latest Nuvio Auto build." --target "$GITHUB_SHA"
-          gh release upload nuvio-auto-latest out/Nuvio-Auto.apk --clobber
-          gh release edit nuvio-auto-latest --notes "Latest Nuvio Auto build: $REF @ $SHA. Install with KingInstaller + Shizuku so Android Auto lists it."
+            gh release create nuvio-auto-latest --prerelease --title "Nuvio Auto (latest build)" --notes "Latest Nuvio Auto build." --target "$GITHUB_SHA" || \
+            gh release view nuvio-auto-latest >/dev/null
+          gh release upload nuvio-auto-latest "out/${{ matrix.apk }}" --clobber
+          gh release edit nuvio-auto-latest --notes "Latest builds: $REF @ $SHA. Nuvio-Auto.apk is Nuvio Auto (car templates); Nuvio-Full-Screen.apk is the whole phone app as a parked app. Install with KingInstaller + Shizuku so Android Auto lists them."
