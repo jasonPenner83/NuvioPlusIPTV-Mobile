@@ -24,14 +24,8 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import android.graphics.drawable.GradientDrawable
-import android.widget.LinearLayout
-import android.widget.Toast
 import com.nuvio.app.car.update.NuvioAutoUpdater
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
+import com.nuvio.app.features.player.PlayerPictureInPictureManager
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.Inet4Address
@@ -66,8 +60,6 @@ internal object CarScreenMode {
         private var ticks = 0
         private val keyboard = CarKeyboard(activity)
         private var tools: View? = null
-        private var updating = false
-        private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
         fun start() {
             activity.lifecycle.addObserver(object : DefaultLifecycleObserver {
@@ -90,7 +82,6 @@ internal object CarScreenMode {
                     main.removeCallbacks(tick)
                     main.removeCallbacks(keyTick)
                     speedExec.shutdownNow()
-                    scope.cancel()
                 }
             })
             activity.addOnConfigurationChangedListener(Consumer<Configuration> {
@@ -136,90 +127,42 @@ internal object CarScreenMode {
             }
         }
 
-        /** Small ⌨ and ⟳ buttons, bottom-left, while on the car screen. */
-        private fun showTools(visible: Boolean) {
+        /**
+         * A "Map" button, bottom-left, only while a video is open on the car screen. It sends the
+         * app to the back so Android Auto shows its own screen (the map) again.
+         */
+        private fun showTools(onCarScreen: Boolean) {
+            val visible = onCarScreen && PlayerPictureInPictureManager.isPlayerActive &&
+                !keyboard.isShowing && cover?.visibility != View.VISIBLE
             if (!visible) {
                 tools?.visibility = View.GONE
                 return
             }
-            val view = tools ?: LinearLayout(activity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                fun button(label: String, onClick: () -> Unit) = TextView(activity).apply {
-                    text = label
-                    textSize = 20f
-                    setTextColor(Color.WHITE)
-                    gravity = Gravity.CENTER
-                    isFocusable = false
-                    val size = (44 * activity.resources.displayMetrics.density).toInt()
-                    layoutParams = LinearLayout.LayoutParams(size, size).apply { marginEnd = size / 5 }
-                    background = GradientDrawable().apply {
-                        shape = GradientDrawable.OVAL
-                        setColor(0x99000000.toInt())
-                    }
-                    setOnClickListener { onClick() }
+            val view = tools ?: TextView(activity).apply {
+                text = "Map"
+                textSize = 18f
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+                isFocusable = false
+                val d = activity.resources.displayMetrics.density
+                setPadding((18 * d).toInt(), (8 * d).toInt(), (18 * d).toInt(), (8 * d).toInt())
+                background = GradientDrawable().apply {
+                    cornerRadius = 24 * d
+                    setColor(0x99000000.toInt())
                 }
-                addView(button("⌨") { keyboard.toggle() })
-                addView(button("⟳") { update() })
-                val pad = (8 * activity.resources.displayMetrics.density).toInt()
-                setPadding(pad, pad, pad, pad)
+                setOnClickListener { activity.moveTaskToBack(true) }
                 activity.addContentView(
                     this,
                     FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT,
                         Gravity.BOTTOM or Gravity.START,
-                    ),
+                    ).apply { setMargins((10 * d).toInt(), 0, 0, (10 * d).toInt()) },
                 )
                 tools = this
             }
-            // Out of the way while the keyboard is up (it has its own Hide key).
-            view.visibility = if (keyboard.isShowing) View.GONE else View.VISIBLE
-        }
-
-        private fun toast(text: String) = Toast.makeText(activity, text, Toast.LENGTH_LONG).show()
-
-        /** ⟳: install the newest build from GitHub over this one, keeping all data. */
-        private fun update() {
-            if (updating) return
-            updating = true
-            toast("Checking for an update…")
-            scope.launch {
-                try {
-                    val release = NuvioAutoUpdater.latest().getOrElse {
-                        toast("Update check failed: ${it.message}")
-                        return@launch
-                    }
-                    if (!NuvioAutoUpdater.isNewer(activity, release)) {
-                        toast("Already up to date")
-                        return@launch
-                    }
-                    when (NuvioAutoUpdater.shizukuState()) {
-                        NuvioAutoUpdater.ShizukuState.NOT_RUNNING -> {
-                            toast("Start Shizuku on the phone, then tap ⟳ again")
-                            return@launch
-                        }
-                        NuvioAutoUpdater.ShizukuState.NEEDS_PERMISSION -> {
-                            NuvioAutoUpdater.requestShizuku { ok ->
-                                main.post { toast(if (ok) "Shizuku allowed. Tap ⟳ again" else "Shizuku wasn't allowed") }
-                            }
-                            return@launch
-                        }
-                        NuvioAutoUpdater.ShizukuState.READY -> Unit
-                    }
-                    toast("Downloading the update (about 300 MB)…")
-                    var shown = 0
-                    NuvioAutoUpdater.downloadAndInstall(activity, release) { progress ->
-                        val pct = (progress * 100).toInt() / 25 * 25
-                        if (pct > shown && pct < 100) {
-                            shown = pct
-                            main.post { toast("Downloading… $pct%") }
-                        }
-                    }.onSuccess { toast("Updated. Reopen Nuvio Full Screen") }
-                        .onFailure { toast("Update failed: ${it.message}") }
-                } finally {
-                    updating = false
-                }
-            }
+            view.visibility = View.VISIBLE
+            view.bringToFront()
         }
 
         private val tick = object : Runnable {

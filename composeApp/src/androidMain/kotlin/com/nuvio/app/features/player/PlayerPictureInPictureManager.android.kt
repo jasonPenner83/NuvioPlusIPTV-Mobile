@@ -32,6 +32,9 @@ internal object PlayerPictureInPictureManager {
     )
 
     private var sessionState = SessionState()
+
+    /** True while the player screen is open (used by Nuvio Full Screen's Map button). */
+    val isPlayerActive: Boolean get() = sessionState.isActive
     private var lastAppliedSessionState: SessionState? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private var wasInPictureInPictureMode = false
