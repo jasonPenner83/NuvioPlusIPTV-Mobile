@@ -4,12 +4,14 @@ import android.content.Context
 import android.content.Intent
 import androidx.car.app.CarAppService
 import androidx.car.app.Screen
+import androidx.car.app.ScreenManager
 import androidx.car.app.Session
 import androidx.car.app.validation.HostValidator
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import com.nuvio.app.NuvioAppBootstrap
 import com.nuvio.app.car.cast.CarCastCommand
+import com.nuvio.app.car.media.CarMediaHub
 import com.nuvio.app.car.cast.CarCastHub
 import com.nuvio.app.car.cast.CarCastWebServer
 import com.nuvio.app.car.cast.DlnaRenderer
@@ -20,6 +22,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import com.nuvio.app.car.screens.CarHomeScreen
+import com.nuvio.app.car.screens.CarStartScreen
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.profiles.ProfileRepository
 
@@ -51,19 +54,27 @@ class NuvioCarSession : Session() {
         val cast = CarCastBridge(carContext, player, surface)
         cast.start()
         val driving = CarDrivingGuard(carContext, player)
+        CarMediaHub.register(carContext, player)
+        val autoNext = CarAutoNext(carContext, player)
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onCreate(owner: LifecycleOwner) {
                 driving.start()
+                autoNext.start()
             }
 
             override fun onDestroy(owner: LifecycleOwner) {
                 driving.stop()
+                autoNext.stop()
+                CarMediaHub.unregister(player)
                 cast.stop()
                 surface.unregister()
                 player.release()
             }
         })
-        return CarHomeScreen(carContext, player, surface)
+        // The video screen is the root; the landing page opens on top of it, and Back reveals it.
+        val home = CarHomeScreen(carContext, player, surface)
+        carContext.getCarService(ScreenManager::class.java).push(home)
+        return CarStartScreen(carContext, player)
     }
 }
 
@@ -99,6 +110,7 @@ internal class CarCastBridge(
         if (CarVideoSettings.passengerPageEnabled) web.start()
         if (CarVideoSettings.dlnaEnabled) runCatching { dlna.start() }
         val addresses = if (CarVideoSettings.passengerPageEnabled) web.addresses() else emptyList()
+        CarCastHub.passengerAddresses = addresses
         if (addresses.isNotEmpty()) {
             surface.castHint = "Send videos from a phone: ${addresses.first()}"
         }
@@ -141,6 +153,7 @@ internal class CarCastBridge(
     fun stop() {
         CarCastHub.carConnected = false
         CarCastHub.nowPlaying = null
+        CarCastHub.passengerAddresses = emptyList()
         web.release()
         runCatching { dlna.stop() }
         scope.cancel()

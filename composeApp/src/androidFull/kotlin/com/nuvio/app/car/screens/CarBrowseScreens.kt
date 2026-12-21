@@ -57,6 +57,7 @@ internal fun openMeta(screenManager: ScreenManager, carContext: CarContext, play
                 subtitle = item.releaseInfo,
                 season = null,
                 episode = null,
+                poster = item.poster,
             ),
         )
     }
@@ -111,7 +112,18 @@ class CarCatalogsScreen(
         val current = entries ?: return builder.setLoading(true).build()
         val list = ItemList.Builder()
             .setNoItemsMessage("No catalogs. Add addons in Nuvio on your phone.")
-        current.take(listLimit()).forEach { entry ->
+        val collections = CarCollections.load()
+        if (collections.isNotEmpty()) {
+            list.addItem(
+                Row.Builder()
+                    .setTitle("Collections")
+                    .addText(collections.joinToString(", ") { it.title }.carLine())
+                    .setBrowsable(true)
+                    .setOnClickListener { screenManager.push(CarCollectionsScreen(carContext, player)) }
+                    .build(),
+            )
+        }
+        current.take(listLimit() - if (collections.isNotEmpty()) 1 else 0).forEach { entry ->
             list.addItem(
                 Row.Builder()
                     .setTitle(entry.catalog.name.ifBlank { entry.catalog.id })
