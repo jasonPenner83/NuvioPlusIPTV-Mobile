@@ -1,0 +1,17 @@
+[package]
+name = "truck-obd"
+version = "0.1.0"
+edition = "2021"
+description = "Reads engine data and fault codes from a USB OBD adapter and publishes them to aa-proxy-rs"
+license = "MIT"
+
+[dependencies]
+libc = "0.2"
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+codegen-units = 1
+panic = "abort"

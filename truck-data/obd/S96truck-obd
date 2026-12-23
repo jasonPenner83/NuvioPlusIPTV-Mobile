@@ -1,0 +1,34 @@
+#!/bin/sh
+#
+# truck-obd: engine data + fault codes from the USB OBD adapter -> aa-proxy-rs topic "obd".
+# Install: /etc/init.d/S96truck-obd (kept across reboots by the /etc overlay on /data),
+# binary in /data/truck-obd/truck-obd. Log: /tmp/truck-obd.log (RAM, cleared on reboot).
+
+BIN=/data/truck-obd/truck-obd
+PIDFILE=/var/run/truck-obd.pid
+LOG=/tmp/truck-obd.log
+
+case "$1" in
+	start)
+		# USB-serial drivers (OBDLink EX uses an FTDI chip); harmless if built in.
+		modprobe -q ftdi_sio 2>/dev/null
+		modprobe -q cdc_acm 2>/dev/null
+		echo "Starting truck-obd..."
+		start-stop-daemon -S -b -m -p "$PIDFILE" -x /bin/sh -- -c "exec $BIN >>$LOG 2>&1"
+		;;
+	stop)
+		echo "Stopping truck-obd..."
+		start-stop-daemon -K -p "$PIDFILE" 2>/dev/null
+		pkill -f "$BIN" 2>/dev/null
+		rm -f "$PIDFILE"
+		;;
+	restart)
+		"$0" stop
+		sleep 1
+		"$0" start
+		;;
+	*)
+		echo "Usage: $0 {start|stop|restart}"
+		exit 1
+esac
+exit 0

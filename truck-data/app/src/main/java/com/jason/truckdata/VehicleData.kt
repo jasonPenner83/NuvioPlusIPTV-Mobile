@@ -23,6 +23,7 @@ import java.util.concurrent.TimeUnit
  * Sources, all on the same websocket:
  *  - topic "vehicle": every car sensor, from the vehicle-data.wasm hook on the Pi
  *  - topics "speed", "location", "odometer", "tpms": aa-proxy-rs built-ins (work without the hook)
+ *  - topic "obd": engine values and fault codes from truck-obd (USB OBD adapter on the Pi)
  *  - GET /service-discovery-response: which sensors the car says it has, plus make/model
  *
  * Sockets are opened on the Pi's Wi-Fi Network object, because the phone's default route is
@@ -43,6 +44,8 @@ object VehicleData {
         val offered: List<String>,        // sensor types the car advertises
         val carInfo: Map<String, String>, // make/model/... from the service discovery response
         val connectedAt: Long,
+        val obd: JSONObject?,             // last "obd" payload from truck-obd
+        val obdAt: Long,                  // elapsedRealtime of it
     )
 
     private val main = Handler(Looper.getMainLooper())
@@ -58,13 +61,15 @@ object VehicleData {
     @Volatile private var offered: List<String> = emptyList()
     @Volatile private var carInfo: Map<String, String> = emptyMap()
     @Volatile private var connectedAt = 0L
+    @Volatile private var obd: JSONObject? = null
+    @Volatile private var obdAt = 0L
 
     private var socket: WebSocket? = null
     private var client: OkHttpClient? = null
     private var retryMs = 2000L
     private var generation = 0
 
-    fun snapshot() = Snapshot(link, linkDetail, hook, HashMap(builtin), HashMap(builtinAt), offered, carInfo, connectedAt)
+    fun snapshot() = Snapshot(link, linkDetail, hook, HashMap(builtin), HashMap(builtinAt), offered, carInfo, connectedAt, obd, obdAt)
 
     /** Call from onStart of a visible screen. */
     fun acquire(context: Context, listener: () -> Unit) {
@@ -127,6 +132,7 @@ object VehicleData {
                 retryMs = 2000L
                 connectedAt = SystemClock.elapsedRealtime()
                 webSocket.send("""{"type":"subscribe","topic":"vehicle"}""")
+                webSocket.send("""{"type":"subscribe","topic":"obd"}""")
                 BUILTIN_TOPICS.forEach { webSocket.send("""{"type":"subscribe","topic":"$it"}""") }
                 webSocket.send("""{"type":"script_event","topic":"vehicle_snapshot","payload":""}""")
                 setLink(Link.LIVE, "Pi live")
@@ -179,6 +185,12 @@ object VehicleData {
             "vehicle", "vehicle_snapshot" -> {
                 runCatching { JSONObject(payload) }.getOrNull()?.let {
                     if (it.has("sensors")) hook = it
+                }
+            }
+            "obd" -> {
+                runCatching { JSONObject(payload) }.getOrNull()?.let {
+                    obd = it
+                    obdAt = SystemClock.elapsedRealtime()
                 }
             }
             "system" -> return

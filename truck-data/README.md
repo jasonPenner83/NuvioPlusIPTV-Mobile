@@ -25,6 +25,11 @@ offers and what the phone asks for; the dashboard lists both ("Car offers", "Pho
   keeps the latest value of each sensor and publishes the lot as JSON on the `/ws` topic `vehicle`
   (max twice a second). It never changes or drops a packet. A client can also send
   `{"type":"script_event","topic":"vehicle_snapshot","payload":""}` to get the current state at once.
+* `obd/` — **truck-obd**, a small program for the Pi that reads the engine computer through a USB OBD
+  adapter (an OBDLink EX here; any ELM327/STN adapter works) and publishes to the `/ws` topic `obd`:
+  every standard OBD-II value the truck supports (RPM, coolant and oil temp, battery voltage, fuel level,
+  load, trims, ...), the check-engine light, and stored, pending and permanent fault codes from every
+  emissions module (every 30 s). It only reads; it never clears codes.
 * `app/` — **Truck Data**, an Android Auto app (Car App Library, list template). It connects to
   `ws://10.0.0.1/ws` over the Pi's Wi-Fi and lists every value, with units. Without the hook it still shows
   the built-in speed/GPS/odometer. It only keeps the connection open while its screen is showing.
@@ -40,9 +45,25 @@ Both are built by the "Truck Data Build" workflow and published to the `truck-da
    ```
    (aa-proxy-rs builds newer than v1.3.0 also have WASM Store → Upload hook in the web UI.)
    `mitm = true` must stay on. The log shows `vehicle-data 0.1.0 loaded` when it starts.
-2. **App on the phone.** Install `TruckData.apk` with KingInstaller + Shizuku (same as the other car apps,
+2. **Engine data (optional).** Plug the USB OBD adapter into the truck's OBD port and one of the Pi's
+   USB-A ports. Download `truck-obd-pi.tar.gz` from the release and, on the `aa-proxy` Wi-Fi, run:
+   ```sh
+   cat truck-obd-pi.tar.gz | ssh root@10.0.0.1 'cd /tmp && gunzip | tar -x && cd truck-obd-pi && sh install.sh'
+   ```
+   It starts at every boot from `/etc/init.d/S96truck-obd`; the log is `/tmp/truck-obd.log`. Uses the
+   11-bit 500 kbit CAN protocol (all 2008+ North American vehicles, including the F-150).
+3. **App on the phone.** Install `TruckData.apk` with KingInstaller + Shizuku (same as the other car apps,
    so Android Auto lists it), add it in Android Auto's Customize launcher, and add Truck Data to
    Tailscale's excluded apps.
+
+## Data format (topic `obd`)
+
+```json
+{"tool":"truck-obd 0.1.0","state":"live","adapter":"ELM327 v1.4b STN2230 r5.10.3","adapter_voltage":12.6,
+ "values":{"rpm":[1726.0,"rpm"],"coolant_temp":[83.0,"°C"]},"raw":{"55":"8080"},
+ "dtc":{"mil":true,"count":2,"stored":["P0420"],"pending":[],"permanent":[]}}
+```
+`state` is `no_response` while the ignition is off. Overlay example: `{{ws.obd.values.coolant_temp.0}}`.
 
 ## Data format (topic `vehicle`)
 

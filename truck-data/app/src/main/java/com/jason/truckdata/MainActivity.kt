@@ -46,5 +46,5 @@ class MainActivity : Activity() {
 }
 
 private object BuildConfigVersion {
-    const val NAME = "0.1.0"
+    const val NAME = "0.2.0"
 }

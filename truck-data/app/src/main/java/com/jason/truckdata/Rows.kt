@@ -15,6 +15,7 @@ object Rows {
     fun build(s: VehicleData.Snapshot): List<InfoRow> {
         val rows = mutableListOf<InfoRow>()
         rows += statusRow(s)
+        rows += EngineRows.build(s)
 
         val hook = s.hook
         val sensors = hook?.optJSONObject("sensors")

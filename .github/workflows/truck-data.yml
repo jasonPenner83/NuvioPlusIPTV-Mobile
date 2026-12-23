@@ -33,6 +33,17 @@ jobs:
           mkdir -p ../../out
           cp target/wasm32-wasip2/release/vehicle_data.wasm ../../out/vehicle-data.wasm
 
+      - name: Build truck-obd for the Pi (aarch64, static) and package it
+        working-directory: truck-data/obd
+        run: |
+          cargo test
+          rustup target add aarch64-unknown-linux-musl
+          RUSTFLAGS="-C linker=rust-lld" cargo build --release --target aarch64-unknown-linux-musl
+          file target/aarch64-unknown-linux-musl/release/truck-obd
+          mkdir -p pkg/truck-obd-pi
+          cp target/aarch64-unknown-linux-musl/release/truck-obd S96truck-obd install.sh pkg/truck-obd-pi/
+          tar -C pkg -czf ../../out/truck-obd-pi.tar.gz truck-obd-pi
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -69,5 +80,5 @@ jobs:
         run: |
           gh release view truck-data-latest >/dev/null 2>&1 || \
             gh release create truck-data-latest --prerelease --title "Truck Data (latest build)" --notes "Latest Truck Data build." --target "$GITHUB_SHA"
-          gh release upload truck-data-latest out/TruckData.apk out/vehicle-data.wasm --clobber
-          gh release edit truck-data-latest --notes "Latest Truck Data build: $REF @ $SHA. TruckData.apk: install with KingInstaller + Shizuku so Android Auto lists it. vehicle-data.wasm: copy to /data/wasm-hooks/ on the Pi (see truck-data/README.md)."
+          gh release upload truck-data-latest out/TruckData.apk out/vehicle-data.wasm out/truck-obd-pi.tar.gz --clobber
+          gh release edit truck-data-latest --notes "Latest Truck Data build: $REF @ $SHA. TruckData.apk: install with KingInstaller + Shizuku so Android Auto lists it. vehicle-data.wasm: copy to /data/wasm-hooks/ on the Pi. truck-obd-pi.tar.gz: engine data + fault codes from the USB OBD adapter (see truck-data/README.md)."
