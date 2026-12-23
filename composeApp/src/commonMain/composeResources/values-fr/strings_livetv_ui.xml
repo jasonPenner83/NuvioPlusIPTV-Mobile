@@ -166,4 +166,15 @@
     <string name="livetv_ui_all_groups">Tous</string>
     <string name="livetv_ui_layout">Disposition</string>
     <string name="livetv_ui_pane">Volet</string>
+    <string name="livetv_cast">Caster</string>
+    <string name="livetv_cast_title">Caster sur une TV</string>
+    <string name="livetv_cast_playing_on">Diffusion sur %1$s</string>
+    <string name="livetv_cast_searching">Recherche de Chromecast sur ce Wi-Fi…</string>
+    <string name="livetv_cast_connect_failed">Connexion impossible. Vérifiez que le Chromecast est allumé et sur le même Wi-Fi, puis réessayez.</string>
+    <string name="livetv_cast_play_failed">Le Chromecast n'a pas pu lire cette chaîne. Son format n'est peut-être pas pris en charge, ou son lien est inaccessible.</string>
+    <string name="livetv_cast_pause">Pause</string>
+    <string name="livetv_cast_resume">Lecture</string>
+    <string name="livetv_cast_volume_up">Augmenter le volume</string>
+    <string name="livetv_cast_volume_down">Baisser le volume</string>
+    <string name="livetv_cast_stop">Arrêter la diffusion</string>
 </resources>

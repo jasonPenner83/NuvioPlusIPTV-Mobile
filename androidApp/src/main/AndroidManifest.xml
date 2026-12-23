@@ -38,6 +38,10 @@
             android:name="com.nuvio.app.features.livetv.record.documents.RecordingDocumentReadService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+        <!-- Google Cast: casting Live TV channels to a Chromecast -->
+        <meta-data
+            android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
+            android:value="com.nuvio.app.features.livetv.cast.LiveTvCastOptions" />
         <meta-data
             android:name="io.sentry.auto-init"
             android:value="false" />

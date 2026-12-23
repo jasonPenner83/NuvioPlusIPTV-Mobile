@@ -30,6 +30,8 @@ kmpalette = "4.0.0-beta02"
 ktor = "3.4.1"
 material3 = "1.13.0"
 androidx-media3 = "1.8.0"
+androidx-mediarouter = "1.8.1"
+google-cast = "22.3.1"
 androidx-car-app = "1.8.0-rc01"
 shizuku = "13.1.5"
 mpv-android-lib = "0.2.2"
@@ -93,6 +95,8 @@ androidx-media3-exoplayer-rtsp = { module = "androidx.media3:media3-exoplayer-rt
 androidx-media3-datasource = { module = "androidx.media3:media3-datasource", version.ref = "androidx-media3" }
 androidx-media3-datasource-okhttp = { module = "androidx.media3:media3-datasource-okhttp", version.ref = "androidx-media3" }
 androidx-media3-decoder = { module = "androidx.media3:media3-decoder", version.ref = "androidx-media3" }
+androidx-mediarouter = { module = "androidx.mediarouter:mediarouter", version.ref = "androidx-mediarouter" }
+google-cast-framework = { module = "com.google.android.gms:play-services-cast-framework", version.ref = "google-cast" }
 androidx-media3-ui = { module = "androidx.media3:media3-ui", version.ref = "androidx-media3" }
 androidx-media3-session = { module = "androidx.media3:media3-session", version.ref = "androidx-media3" }
 androidx-media3-common = { module = "androidx.media3:media3-common", version.ref = "androidx-media3" }

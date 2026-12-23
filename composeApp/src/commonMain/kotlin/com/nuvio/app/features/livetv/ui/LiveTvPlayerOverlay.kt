@@ -50,6 +50,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cast
+import androidx.compose.material.icons.filled.CastConnected
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.GridView
@@ -83,6 +85,7 @@ import com.nuvio.app.core.ui.NuvioProgressBar
 import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.PlatformBackHandler
 import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.features.livetv.cast.LiveCastState
 import com.nuvio.app.features.livetv.data.LiveTvPreferences
 import com.nuvio.app.features.livetv.data.LiveTvRepository
 import com.nuvio.app.features.livetv.model.EpgProgram
@@ -98,6 +101,8 @@ import com.nuvio.app.features.livetv.ui.sports.MobileSportsMatchCenter
 import kotlinx.coroutines.delay
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_close
+import nuvio.composeapp.generated.resources.livetv_cast
+import nuvio.composeapp.generated.resources.livetv_cast_playing_on
 import nuvio.composeapp.generated.resources.livetv_player_channels
 import nuvio.composeapp.generated.resources.livetv_player_guide
 import org.jetbrains.compose.resources.stringResource
@@ -119,7 +124,7 @@ private val MiniHourWidth = 200.dp
 private val MiniRowHeight = 52.dp
 private val MiniChannelWidth = 72.dp
 
-private enum class OverlayPanel { CHANNELS, BACKUPS, MATCH_CENTER }
+private enum class OverlayPanel { CHANNELS, BACKUPS, MATCH_CENTER, CAST }
 
 /**
  * Over a playing Live TV channel: a Channels button (with the player's controls) that opens a
@@ -138,6 +143,8 @@ internal fun LiveTvPlayerOverlay(
     matchCenterEnabled: Boolean = false,
     bufferStarting: Boolean = false,
     onGoLive: (() -> Unit)? = null,
+    /** Google Cast, when this channel can be cast from this phone. */
+    cast: LiveCastState? = null,
 ) {
     val tokens = MaterialTheme.nuvio
     val state by remember { LiveTvRepository.ensureLoaded(); LiveTvViewState.list }.collectAsStateWithLifecycle()
@@ -349,6 +356,17 @@ internal fun LiveTvPlayerOverlay(
                         onOpenMultiview()
                     }
                 }
+                if (cast != null) {
+                    val device = cast.connectedTo
+                    OverlayAction(
+                        if (device != null) Icons.Filled.CastConnected else Icons.Filled.Cast,
+                        if (device != null) stringResource(Res.string.livetv_cast_playing_on, device) else stringResource(Res.string.livetv_cast),
+                    ) {
+                        panel = OverlayPanel.CAST
+                        panelOpen = true
+                        onPanelOpened()
+                    }
+                }
                 OverlayAction(Icons.Filled.LiveTv, stringResource(Res.string.livetv_player_channels)) {
                     panel = OverlayPanel.CHANNELS
                     panelOpen = true
@@ -402,6 +420,8 @@ internal fun LiveTvPlayerOverlay(
                             onClose = { panelOpen = false },
                         )
                     }
+                } else if (panel == OverlayPanel.CAST) {
+                    LiveTvCastPanel(cast ?: LiveCastState(), onClose = { panelOpen = false })
                 } else if (panel == OverlayPanel.BACKUPS) {
                     BackupsPanel(backups, backupSections, currentKey, onClose = { panelOpen = false }) { c ->
                         onSwitch(c, if (c.sourceId == SportsAddonSource.SOURCE_ID) backups.gameTitle else nowTitle(c))
