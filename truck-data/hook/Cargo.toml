@@ -1,0 +1,19 @@
+[package]
+name = "vehicle_data"
+version = "0.1.0"
+edition = "2021"
+description = "aa-proxy-rs WASM hook: publishes every car sensor value on the /ws topic \"vehicle\""
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wit-bindgen = "0.46"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+codegen-units = 1
+panic = "abort"

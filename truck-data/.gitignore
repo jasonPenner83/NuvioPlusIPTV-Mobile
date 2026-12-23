@@ -1,0 +1,6 @@
+hook/target/
+app/build/
+app/.gradle/
+app/local.properties
+obd/target/
+obd/pkg/
