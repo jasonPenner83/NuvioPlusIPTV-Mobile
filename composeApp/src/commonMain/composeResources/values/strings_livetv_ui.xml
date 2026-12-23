@@ -179,4 +179,15 @@
     <string name="livetv_crash_report_loading">Reading the saved report…</string>
     <string name="livetv_crash_report_empty">No crash has been saved yet. On Android 11 and newer, this also checks Android’s previous process exits. Older Android versions can only show exceptions saved after this feature was installed.</string>
     <string name="livetv_crash_report_failed">The saved report could not be read. Close this window and try again.</string>
+    <string name="livetv_cast">Cast</string>
+    <string name="livetv_cast_title">Cast to a TV</string>
+    <string name="livetv_cast_playing_on">Casting to %1$s</string>
+    <string name="livetv_cast_searching">Looking for Chromecasts on this Wi-Fi…</string>
+    <string name="livetv_cast_connect_failed">Couldn't connect. Check that the Chromecast is on and on the same Wi-Fi, then try again.</string>
+    <string name="livetv_cast_play_failed">The Chromecast couldn't play this channel. It may use a format it doesn't support, or a link it can't reach.</string>
+    <string name="livetv_cast_pause">Pause</string>
+    <string name="livetv_cast_resume">Play</string>
+    <string name="livetv_cast_volume_up">Volume up</string>
+    <string name="livetv_cast_volume_down">Volume down</string>
+    <string name="livetv_cast_stop">Stop casting</string>
 </resources>

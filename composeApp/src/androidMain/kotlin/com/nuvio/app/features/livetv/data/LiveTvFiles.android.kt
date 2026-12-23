@@ -21,6 +21,9 @@ import java.util.zip.GZIPOutputStream
 internal actual object LiveTvFiles {
     private var appContext: Context? = null
 
+    /** The app's context, once Live TV is set up. */
+    val context: Context? get() = appContext
+
     fun initialize(context: Context) {
         appContext = context.applicationContext
     }

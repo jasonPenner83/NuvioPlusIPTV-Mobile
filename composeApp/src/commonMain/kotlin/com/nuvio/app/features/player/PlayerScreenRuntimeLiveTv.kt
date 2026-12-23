@@ -3,8 +3,15 @@ package com.nuvio.app.features.player
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nuvio.app.core.ui.NuvioToastController
+import com.nuvio.app.features.livetv.cast.LiveCastState
+import com.nuvio.app.features.livetv.cast.LiveTvCast
+import com.nuvio.app.features.livetv.cast.liveCastItem
 import com.nuvio.app.features.livetv.data.LiveTvPreferences
 import com.nuvio.app.features.livetv.model.LiveChannel
 import com.nuvio.app.features.livetv.sports.probe.SportsChannelChecks
@@ -184,6 +191,52 @@ private fun PlayerScreenRuntime.switchToCaptionsWithText() {
     selectedSubtitleIndex = other.index
 }
 
+/**
+ * Casting the channel in the player. While a Cast device is connected it plays the channel
+ * itself (also after switching channel) and the phone's own player stays paused; when casting
+ * stops, the phone picks the channel up live. Returns the state for the Cast button, or null when
+ * there's nothing to cast.
+ */
+@Composable
+private fun PlayerScreenRuntime.rememberLiveCast(): LiveCastState? {
+    LaunchedEffect(Unit) { LiveTvCast.prepare() }
+    val cast by LiveTvCast.state.collectAsStateWithLifecycle()
+    val channel = LiveTvPlayback.continuousChannel(activeSourceUrl)
+    val item = channel?.let {
+        liveCastItem(
+            url = activeSourceUrl,
+            streamType = activeStreamType,
+            isProtected = it.drm != null || activeStalkerMediaPolicy != null,
+            title = it.name,
+            subtitle = activeStreamSubtitle,
+            logo = it.logo,
+        )
+    }
+    val casting = cast.connectedTo != null && item != null
+    LaunchedEffect(cast.connectedTo, item) {
+        if (cast.connectedTo != null && item != null) LiveTvCast.play(item)
+    }
+    LaunchedEffect(casting, shouldPlay, playerController) {
+        if (!casting || !shouldPlay) return@LaunchedEffect
+        cancelLiveEndReconnect()
+        shouldPlay = false
+        playerController?.discardLiveTimeshift()
+        playerController?.pause()
+    }
+    var wasCasting by remember { mutableStateOf(false) }
+    LaunchedEffect(casting) {
+        if (wasCasting && !casting) {
+            reopenLiveSource()
+            shouldPlay = true
+        }
+        wasCasting = casting
+    }
+    LaunchedEffect(cast.failedUrl) {
+        if (cast.failedUrl != null) NuvioToastController.show(getString(Res.string.livetv_cast_play_failed), durationMillis = 6_000L)
+    }
+    return cast.takeIf { it.available && item != null }
+}
+
 /** The channel panel and channel swiping, over a playing Live TV channel. */
 @Composable
 internal fun PlayerScreenRuntime.RenderLiveTvChannels() {
@@ -238,6 +291,7 @@ internal fun PlayerScreenRuntime.RenderLiveTvChannels() {
             }
         }
     }
+    val cast = rememberLiveCast()
     val isInPip = rememberIsInPictureInPicture()
     val openMultiview = LocalOpenMultiview.current
     val localBuffer = if (playbackSnapshot.isOpening && playerControllerSourceUrl != activeSourceUrl) null
@@ -252,6 +306,7 @@ internal fun PlayerScreenRuntime.RenderLiveTvChannels() {
         }) else null,
         matchCenterEnabled = !LiveTvPlayback.isCatchup(activeSourceUrl) && !LiveTvPlayback.isRecording(activeSourceUrl) &&
             !LiveTvPlayback.isSportsClip(activeSourceUrl),
+        cast = cast,
         onPanelOpened = { controlsVisible = false },
         onSwitch = { channel, nowTitle -> switchLiveChannel(channel, nowTitle) },
         // Works for any live channel: Multiview opens with this channel in the first pane.
